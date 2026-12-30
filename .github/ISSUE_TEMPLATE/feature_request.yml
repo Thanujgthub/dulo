@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest an improvement or capability for Dulo
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dulo has no server, no account, and no tracking, and aims to stay simple without turning into a full video editor (see `docs/design.md`).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: How do you do it today?
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should Dulo do?
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Both Windows and macOS
+        - Windows
+        - macOS
+        - Shared web player

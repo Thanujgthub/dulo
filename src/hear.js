@@ -69,6 +69,7 @@ export function openEar({ id, noise, auto }) {
       }
       tell()
     } catch (error) {
+      drop()
       const code = CODES[error.name] ?? 'busy'
       if (!closed) tell(code === 'missing' && ear.trouble?.code === 'unplugged' ? 'unplugged' : code)
     } finally {

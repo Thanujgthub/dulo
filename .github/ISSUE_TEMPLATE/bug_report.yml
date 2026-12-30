@@ -1,0 +1,76 @@
+name: Bug report
+description: Report something that does not work in Dulo
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Do not file it here — use [private vulnerability reporting](https://github.com/Thanujgthub/dulo/security/advisories/new) (see `SECURITY.md`).
+        Remove account details, OAuth tokens, bucket keys, and private file contents before posting screenshots or logs.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: Describe what went wrong and any error message Dulo showed.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Dulo version
+      placeholder: "e.g. 0.3.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Building from source
+    validations:
+      required: true
+  - type: input
+    id: os_version
+    attributes:
+      label: OS version
+      placeholder: "e.g. Windows 11 24H2 or macOS 15.2"
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Recording (screen / window / area / camera)
+        - Camera, face-follow, or background blur/rooms
+        - Audio (microphone or computer sound)
+        - Smart zoom, drawing, speaker notes, or shortcuts
+        - Video playback or trim in Videos
+        - Google Drive links
+        - Cloudflare R2 / S3 links
+        - Shared web player (thanujgthub.github.io/dulo/v/)
+        - Installer or startup
+  - type: textarea
+    id: logs
+    attributes:
+      label: Extra context or logs
+      description: Any console output, hardware details (GPU/camera), or screenshots (without sensitive info).

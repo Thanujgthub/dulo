@@ -403,10 +403,11 @@ export function openStudio(ui) {
       ]
     },
     choose({ kind, id }) {
+      const prevDisplay = source()?.displayId ?? sources[0]?.displayId
       if (kind !== ui.settings.kind) ui.change({ kind })
       if (id) picked = id
       redraw()
-      if (kind === 'area') chooseArea()
+      if (kind === 'area') chooseArea(prevDisplay)
     },
     show(view) {
       if (view !== 'record') return

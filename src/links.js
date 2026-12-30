@@ -175,6 +175,11 @@ function openDrive({ google, folder, file, token, tell, accountChanged }) {
         } else if (token) {
           rmSync(file, { force: true })
           rmSync(folderFile, { force: true })
+          for (const item of videos.values()) item.stop.abort()
+          newest = undefined
+          videos.clear()
+          known.clear()
+          listedOnce = false
         }
         token = next
       },
@@ -433,7 +438,11 @@ function openDrive({ google, folder, file, token, tell, accountChanged }) {
     if (!drive.connected) return
     if (!drive.who && !drive.account.name) drive.about().then(accountChanged).catch(() => {})
     const began = performance.now()
-    const changed = (id) => extending.has(id) || touched.get(id) >= began
+    const pending = (id) => {
+      const item = byId(id)
+      return Boolean(item?.link && item.link !== item.published)
+    }
+    const changed = (id) => extending.has(id) || touched.get(id) >= began || pending(id)
     try {
       await drive.sweep(changed)
       const open = await drive.list()

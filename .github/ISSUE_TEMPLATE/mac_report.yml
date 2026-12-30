@@ -1,0 +1,66 @@
+name: Mac compatibility report
+description: Report how Dulo works on your Mac (Apple silicon or Intel)
+title: "[Mac] "
+labels: ["compatibility", "macOS"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dulo is developed and tested on Windows 11. The Mac builds (`Dulo-arm64.dmg` and `Dulo-x64.dmg`) are built from the same code and have limited real-hardware testing, so reports from real Macs help a lot.
+  - type: input
+    id: version
+    attributes:
+      label: Dulo version
+      placeholder: "e.g. 0.3.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: installer
+    attributes:
+      label: Build used
+      options:
+        - Dulo-arm64.dmg (Apple silicon)
+        - Dulo-x64.dmg (Intel)
+        - Built from source
+    validations:
+      required: true
+  - type: input
+    id: mac_model
+    attributes:
+      label: Mac model and chip
+      placeholder: "e.g. MacBook Air M2, MacBook Pro 16-inch M3 Pro, or Intel i7"
+    validations:
+      required: true
+  - type: input
+    id: macos_version
+    attributes:
+      label: macOS version
+      placeholder: "e.g. macOS 15.2 (Sequoia) or macOS 14.7 (Sonoma)"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: What worked on your Mac?
+      description: Check each item that worked cleanly. Mention failures below.
+      options:
+        - label: First launch (Gatekeeper Open Anyway)
+        - label: Screen recording permission and whole-screen capture
+        - label: Single-window or area capture
+        - label: Camera, shutter opening, and face-follow
+        - label: Camera background blur / rooms / wallpapers
+        - label: Microphone recording
+        - label: Computer sound (requires macOS 14.2+)
+        - label: Global shortcuts (Option+Shift+...)
+        - label: Floating bar and recording menu bar item
+        - label: Google Drive or S3/R2 links
+  - type: textarea
+    id: details
+    attributes:
+      label: What worked, what failed, and any error messages
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: macOS permissions or Dulo settings you had to change

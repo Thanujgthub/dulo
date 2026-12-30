@@ -1267,7 +1267,7 @@ test('the search in Settings finds every setting and every shortcut by its name,
   const { panel } = await open(t, { ...PLAIN, back: '#1c1c1c', faceShape: 'square', faceBack: 'blur', halo: true, clicks: true, showKeys: true, showNotes: true })
   await view(panel, 'settings')
   const field = panel.getByRole('searchbox', { name: 'Search settings' })
-  await panel.keyboard.press('Control+F')
+  await panel.keyboard.press(process.platform === 'darwin' || process.env.DULO_AS === 'mac' ? 'Meta+F' : 'Control+F')
   assert.ok(await field.evaluate((one) => one === document.activeElement), 'Ctrl+F does not go to the search')
   await field.fill('e') // which makes all sections
   const page = panel.locator('[data-in="settings"]')
@@ -1326,7 +1326,7 @@ test('Appearance, starting with the computer, and closing the window do what the
     await choose(panel, 'login', on, false)
     await becomes(panel, 'login', on)
     await until(() => app.evaluate(() => fake.login.length), 'the system is told', 5)
-    assert.deepEqual(await app.evaluate(() => fake.login.splice(0)), [{ args: ['--sweep'], openAtLogin: on }])
+    assert.deepEqual(await app.evaluate(() => fake.login.splice(0)), [process.platform === 'darwin' || process.env.DULO_AS === 'mac' ? { openAtLogin: on } : { args: ['--sweep'], openAtLogin: on }])
   }
 
   const close = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((window) => window.webContents.getURL().endsWith('panel.html')).close())

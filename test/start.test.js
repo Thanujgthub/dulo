@@ -18,7 +18,9 @@ test('Dulo starts, leads through the first start and closes', { timeout: 60_000 
   const [command, ...args] = [...app, `--user-data-dir=${data}`, '--remote-debugging-port=0']
   const dulo = spawn(command, args, { stdio: ['ignore', 'ignore', 'pipe'] })
   let said = ''
+  let browser
   t.after(async () => {
+    await browser?.close().catch(() => {})
     dulo.kill()
     await rm(data, { recursive: true, force: true, maxRetries: 5 }).catch(() => {})
   })
@@ -31,7 +33,8 @@ test('Dulo starts, leads through the first start and closes', { timeout: 60_000 
     dulo.once('error', reject)
     dulo.once('exit', (code, signal) => reject(new Error(`Dulo ended with ${signal ?? code}:\n${said}`)))
   })
-  const [context] = (await chromium.connectOverCDP(address)).contexts()
+  browser = await chromium.connectOverCDP(address)
+  const [context] = browser.contexts()
   const panel = context.pages()[0] ?? (await context.waitForEvent('page'))
   // The first start: signing in, which can wait or is not possible in this copy, then the camera and the microphone.
   await panel.getByRole('heading', { name: 'Dulo records your screen, your face and your voice.' }).waitFor()

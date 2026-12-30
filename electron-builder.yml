@@ -13,10 +13,12 @@ npmRebuild: false
 
 files:
   - src/**/*
+  - "!src/client_secret*.json"
   - assets/**/*
   - "!assets/{icon,hero}.png" # large pictures, only for making the other pictures
   - package.json
   - LICENSE
+  - THIRD_PARTY_NOTICES.md
   # Dependencies are copied by themselves; these lines only drop what is never loaded.
   # Pages load dist/bundles/mediabunny.min.mjs, Node loads dist/modules/**.js.
   # worker.js and dts-misc.js are not imported today; they stay so an update cannot break the app.

@@ -295,7 +295,7 @@ export function looks() {
     }
     field.onchange = () => ui.change({ looks: mine().map((one, k) => (k === at ? { ...one, name: field.value.trim() || called } : one)) })
     const away = button({ sign: 'x', tip: 'Remove this look', onclick: () => ui.change({ looks: mine().filter((_, k) => k !== at) }) })
-    away.className = 'away'
+    away.classList.add('away')
     return make('label', {}, input, sketch(set), field, away)
   }
 
@@ -307,12 +307,26 @@ export function looks() {
     box.lastElementChild.querySelector('.called').select()
   }
 
+  let shownShape = ''
   keep(() => {
     const all = [...LOOKS, ...mine()]
-    const now = JSON.stringify([mine(), ui.settings.face, own.length])
-    if (now !== shown) {
+    const shape = JSON.stringify([mine().map((one) => one.set), ui.settings.face, own.map((one) => one.id)])
+    const now = JSON.stringify([mine(), ui.settings.face, own.map((one) => one.id)])
+    if (shape !== shownShape) {
+      shownShape = shape
       shown = now
       box.replaceChildren(...all.map(tile))
+    } else if (now !== shown) {
+      shown = now
+      const labels = box.querySelectorAll('label')
+      mine().forEach(({ name: called }, k) => {
+        const label = labels[LOOKS.length + k]
+        if (!label) return
+        const radio = label.querySelector('input[type=radio]')
+        const field = label.querySelector('.called')
+        if (radio) radio.ariaLabel = called
+        if (field && document.activeElement !== field) field.value = called
+      })
     }
     keepOne.disabled = mine().length >= MOST
     const picture = ui.source?.picture

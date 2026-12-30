@@ -203,9 +203,11 @@ export function createS3(rawConfig, options = {}) {
           onProgress(offset / size)
         }
         const body = Buffer.from(`<CompleteMultipartUpload>${parts.join('')}</CompleteMultipartUpload>`)
-        const result = await request('POST', id, { query: { uploadId }, headers: { 'content-type': 'application/xml' }, body, signal, time: uploadTimeout })
-        // S3 can send 200 before it finishes assembling the parts, then return an XML error.
-        if (/<Error[\s/>]/.test(result.text)) throw fail('failed')
+        const result = await request('POST', id, { query: { uploadId }, headers: { 'content-type': 'application/xml' }, body, accept: [404], signal, time: uploadTimeout })
+        if (result.status === 404) {
+          const checkObj = await request('HEAD', id, { accept: [404], signal, time: requestTimeout })
+          if (checkObj.status !== 200 || Number(checkObj.headers.get('content-length')) !== size) throw fail('failed')
+        } else if (/<Error[\s/>]/.test(result.text)) throw fail('failed')
       }
       if (signal?.aborted) throw fail('cancelled')
       onProgress(1)
@@ -269,7 +271,12 @@ export function createS3(rawConfig, options = {}) {
       throw error.reason === 'not-found' ? fail('closed') : error
     })
     if (/<Error[\s/>]/.test(result.text)) throw fail('failed')
-    await request('DELETE', fromId, { accept: [404], retry: false })
+    try {
+      await request('DELETE', fromId, { accept: [404] })
+    } catch (error) {
+      await request('DELETE', toId, { accept: [404], retry: false }).catch(() => {})
+      throw error
+    }
   }
 
   /** Deletes what is over. `spare(id)` is true for a video that is being moved. */

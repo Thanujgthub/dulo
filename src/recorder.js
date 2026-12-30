@@ -141,7 +141,7 @@ export async function record({ kind, scene, camera, settings, picture, encoder, 
       new Promise((resolve, reject) => {
         setTimeout(reject, patience, new Error('no picture')) // a minimized window sends none
         listen(keep(stream).getVideoTracks()[0], (frame) => {
-          if (released) return frame.close()
+          if (released || (since === 0 && shot)) return frame.close()
           shot?.close()
           shot = frame
           fresh = true
@@ -317,11 +317,13 @@ export async function record({ kind, scene, camera, settings, picture, encoder, 
     // File: a fragmented MP4, which stays playable up to its last fragment whatever happens.
 
     let writing = false // while the disk takes its time, the encoder has to wait as well
+    let writeError
     const target = new WritableStream({
       write: (bytes) => {
         writing = true
         return write(bytes)
           .catch((error) => {
+            writeError ??= error
             end('disk', error)
             throw error
           })
@@ -424,7 +426,7 @@ export async function record({ kind, scene, camera, settings, picture, encoder, 
       },
       /** What pointer.js tells. The picture of the screen gets here later than the click, so this waits for it. */
       point({ at: where, clicked, typed, keys }) {
-        if (alone) return
+        if (alone || !since) return
         const at = inCrop(where, crop)
         setTimeout(() => {
           if (released) return
@@ -465,7 +467,11 @@ export async function record({ kind, scene, camera, settings, picture, encoder, 
         if (camera && !camera.picture) missing.add('face') // from here on the camera may be closed
         await Promise.race([last, moment(2000)]) // an encoder that hangs never takes it
         release() // the lights of the camera and the microphone go off now, not when the file is done
-        await output.finalize().catch((error) => console.error(error)) // what was written so far stays usable
+        await output.finalize().catch((error) => {
+          writeError ??= error
+          console.error(error)
+        }) // what was written so far stays usable
+        if (writeError) throw writeError
       }
     }
   }

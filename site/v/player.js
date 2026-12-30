@@ -25,7 +25,6 @@ const controls = $('controls')
 const seek = $('seek')
 const timeline = $('timeline')
 const volumeInput = $('volume')
-const replyDialog = $('reply')
 const keysDialog = $('keys')
 
 // #id.end.made, both times in seconds in base 36. An end of 0: the link never ends.
@@ -203,7 +202,6 @@ function google() {
 function over() {
   turn++
   clearTimeout(timer)
-  if (replyDialog.open) replyDialog.close()
   if (keysDialog.open) keysDialog.close()
   clear()
   show('over')
@@ -269,9 +267,9 @@ function failed() {
 }
 
 async function tick() {
-  if (asking || state() === 'loading' || state() === 'over') return
+  if (asking || state() === 'over') return
   if (Date.now() < until) {
-    if (until - Date.now() <= 5 * MINUTE) deadline()
+    if (state() !== 'loading' && until - Date.now() <= 5 * MINUTE) deadline()
     return
   }
   asking = true
@@ -368,7 +366,7 @@ function seekTo(seconds) {
 function wakeControls() {
   clearTimeout(idleTimer)
   picture.removeAttribute('data-idle')
-  if (state() !== 'playing' || video.paused || video.ended || hoverControls || draggingSeek || replyDialog.open || keysDialog.open || Boolean(controls.querySelector(':focus-visible'))) return
+  if (state() !== 'playing' || video.paused || video.ended || hoverControls || draggingSeek || keysDialog.open || Boolean(controls.querySelector(':focus-visible'))) return
   idleTimer = setTimeout(() => picture.setAttribute('data-idle', ''), 2500)
 }
 
@@ -452,28 +450,6 @@ function wireDialog(dialog) {
   })
 }
 
-// OS-smart download prioritization (pure local hints, zero requests)
-async function chooseDownloads() {
-  const putFirst = (os, attr) => {
-    document.body.dataset.os = os
-    for (const group of document.querySelectorAll('[data-downloads]')) {
-      const primary = group.querySelector(`[data-for="${attr}"]`)
-      if (primary) group.prepend(primary)
-    }
-  }
-  const hints = navigator.userAgentData
-  const ua = navigator.userAgent
-  const platform = hints?.platform || ua
-  if (hints?.mobile || /android|iphone|ipad|ipod|windows phone/i.test(ua) || (/mac/i.test(platform) && navigator.maxTouchPoints > 1)) return
-  if (/windows/i.test(platform)) return putFirst('windows', 'windows')
-  if (!/mac/i.test(platform)) return
-  try {
-    const { architecture } = (await hints?.getHighEntropyValues?.(['architecture'])) ?? {}
-    if (architecture === 'x86') putFirst('mac-intel', 'intel')
-    else if (architecture === 'arm') putFirst('mac', 'mac')
-  } catch {}
-}
-
 // Wire controls & events
 
 $('pip').hidden = !document.pictureInPictureEnabled || !video.requestPictureInPicture || Boolean(video.disablePictureInPicture)
@@ -500,10 +476,8 @@ $('pip').onclick = togglePip
 $('full').onclick = toggleFullscreen
 $('theater').onclick = toggleTheater
 $('help').onclick = () => openDialog(keysDialog, $('help'))
-$('answer').onclick = () => openDialog(replyDialog, $('answer'))
 $('reload-frame').onclick = () => state() === 'google' && google()
 
-wireDialog(replyDialog)
 wireDialog(keysDialog)
 
 $('speed').onclick = () => {
@@ -600,15 +574,16 @@ for (const event of ['enterpictureinpicture', 'leavepictureinpicture', 'webkitbe
 }
 
 $('stamp').onclick = async () => {
+  const moment = Math.floor(video.currentTime)
   try {
-    await navigator.clipboard.writeText(`${location.origin}${location.pathname}${base}&t=${Math.floor(video.currentTime)}`)
+    await navigator.clipboard.writeText(`${location.origin}${location.pathname}${base}&t=${moment}`)
   } catch {
     announce('Could not copy the link.')
     return
   }
   clearTimeout(copiedTimer)
   $('stamp').textContent = 'Copied'
-  announce(`Link copied at ${clockText(video.currentTime)}`)
+  announce(`Link copied at ${clockText(moment)}`)
   copiedTimer = setTimeout(() => {
     copiedTimer = 0
     stamp()
@@ -616,7 +591,7 @@ $('stamp').onclick = async () => {
 }
 
 window.onkeydown = (event) => {
-  if (replyDialog.open || keysDialog.open) return
+  if (keysDialog.open) return
   if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || /^(TEXTAREA|SELECT)$/.test(event.target.tagName) || (event.target.tagName === 'INPUT' && event.target.type !== 'range')) return
   const playing = state() === 'playing'
   const readyState = state() === 'ready'
@@ -657,7 +632,6 @@ $('retry').onclick = () => {
 window.ononline = () => state() === 'offline' && look()
 window.onhashchange = () => location.reload()
 
-chooseDownloads()
 updateSound()
 updatePlayback()
 updateModes()

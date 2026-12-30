@@ -24,19 +24,36 @@ export function openNotes(ui) {
   const kept = document.createDocumentFragment() // keeps the elements while there is no window for them
   kept.append(all)
 
+  let raf = 0
+
   const shown = () => Boolean(room && !room.closed)
+
+  function kick() {
+    if (!shown() || raf || !runs || held || !ui.settings.notesSpeed) return
+    last = performance.now()
+    raf = room.requestAnimationFrame(step)
+  }
 
   function stopIt(on) {
     held = on
     hold.replaceChildren(icon(on ? 'play' : 'pause'))
     hold.title = hold.ariaLabel = on ? 'Go on scrolling' : 'Stop the scrolling'
+    if (on) {
+      if (raf && room && !room.closed) room.cancelAnimationFrame(raf)
+      raf = 0
+    } else kick()
   }
 
   function show(on) {
     if (on === shown()) return
     if (!on) {
       kept.append(all)
-      room.close()
+      if (raf && room && !room.closed) room.cancelAnimationFrame(raf)
+      raf = 0
+      const old = room
+      room = undefined
+      old.name = ''
+      old.close()
       return
     }
     room = window.open('about:blank', 'notes')
@@ -55,15 +72,16 @@ export function openNotes(ui) {
     }))
     const mine = room
     Promise.all(styles).then(() => {
-      if (mine.closed) return
+      if (mine.closed || mine !== room) return
       page.body.append(document.querySelector('svg:has(symbol)').cloneNode(true), all)
       sheet.scrollTop = at ?? 0
-      mine.requestAnimationFrame(step)
+      kick()
     })
   }
 
   // The speed is in words, so the text is as fast as the person speaks, whatever its size and the width of the window.
   function step() {
+    raf = 0
     if (!shown()) return
     const now = performance.now()
     const seconds = Math.min(0.1, (now - last) / 1000) || 0
@@ -74,9 +92,12 @@ export function openNotes(ui) {
       at = Math.min(sheet.scrollHeight - sheet.clientHeight, at + (text.offsetHeight / count) * (ui.settings.notesSpeed / 60) * seconds)
       sheet.scrollTop = at
     }
-    room.requestAnimationFrame(step)
+    if (runs && !held && ui.settings.notesSpeed) raf = room.requestAnimationFrame(step)
   }
-  sheet.onwheel = () => (turned = performance.now())
+  sheet.onwheel = () => {
+    turned = performance.now()
+    kick()
+  }
 
   // Moving the window by its head, and changing its size at its edges
 
@@ -113,6 +134,13 @@ export function openNotes(ui) {
       stopIt(false)
       show(Boolean(on) && this.useful)
     },
-    run: (on) => (runs = on)
+    run: (on) => {
+      runs = on
+      if (on) kick()
+      else if (raf && room && !room.closed) {
+        room.cancelAnimationFrame(raf)
+        raf = 0
+      }
+    }
   }
 }

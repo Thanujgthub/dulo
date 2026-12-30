@@ -1,5 +1,4 @@
-/* The page on which a friend watches. Black, white and neutral greys, like the app: the video is the only colour.
-   #room is the first screen (bar, stage, words and tools). What Dulo is comes after it, never blocking the video. */
+/* The page on which a friend watches. Black, white and neutral greys, like the app: the video is the only colour. */
 
 :root {
   color-scheme: light dark;
@@ -73,14 +72,14 @@ body[data-theater="1"] {
 
 @media (prefers-contrast: more) {
   :root,
-  :root:has(body[data-theater="1"]) {
-  color-scheme: dark;
-}
-
-body[data-theater="1"] {
+  body[data-theater="1"] {
     --line: var(--edge);
     --soft: var(--text);
   }
+}
+
+:root:has(body[data-theater="1"]) {
+  color-scheme: dark;
 }
 
 * {
@@ -258,21 +257,25 @@ button {
   display: none;
 }
 
-#answer {
+#github {
   position: relative;
   height: 36px;
   margin-left: auto;
   padding: 0 12px;
 }
 
-#answer::after {
+#github svg {
+  width: 16px;
+  height: 16px;
+}
+
+#github::after {
   content: "";
   position: absolute;
   inset: -5px 0;
 }
 
-#bar .icon,
-#answer .more {
+#github .more {
   display: none;
 }
 
@@ -754,110 +757,7 @@ noscript {
   display: none;
 }
 
-/* Below-fold optional Dulo & GitHub showcase */
-
-#showcase {
-  padding: 72px var(--side) 48px;
-}
-
-.card {
-  display: grid;
-  max-width: 1120px;
-  margin: 0 auto;
-  border-radius: 16px;
-  background: var(--panel);
-  box-shadow: 0 0 0 1px var(--line);
-}
-
-.pitch {
-  padding: 32px 24px;
-}
-
-.pitch h2 {
-  font-size: 26px;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-}
-
-.pitch p {
-  max-width: 46ch;
-  margin-top: 12px;
-  color: var(--soft);
-  text-wrap: pretty;
-}
-
-.pitch .tip,
-dialog .tip {
-  margin-top: 14px;
-  font-size: 13px;
-  color: var(--soft);
-}
-
-.tip a {
-  color: var(--text);
-  text-underline-offset: 2px;
-}
-
-.get {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 22px 0 0 -10px;
-}
-
-[data-os="windows"] .get [data-for="windows"],
-[data-os="mac"] .get [data-for="mac"],
-[data-os="mac-intel"] .get [data-for="intel"] {
-  margin: 0 6px 0 10px;
-  padding: 0 16px;
-  background: var(--fill);
-  color: var(--on-fill);
-  font-weight: 600;
-}
-
-[data-os="windows"] .get [data-for="windows"]:hover,
-[data-os="mac"] .get [data-for="mac"]:hover,
-[data-os="mac-intel"] .get [data-for="intel"]:hover {
-  background: var(--over);
-  color: var(--on-fill);
-}
-
-.features {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.features li {
-  padding: 20px 24px;
-  border-top: 1px solid var(--line);
-}
-
-.features h3 {
-  font-size: 15px;
-  line-height: 22px;
-}
-
-.features p {
-  margin-top: 4px;
-  color: var(--soft);
-  font-size: 14px;
-  line-height: 21px;
-  text-wrap: pretty;
-}
-
-.legal {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-  margin-top: 24px;
-}
-
-/* Native dialogs for Reply & Shortcuts */
+/* Native dialog for keyboard shortcuts */
 
 dialog {
   width: 100%;
@@ -980,12 +880,7 @@ kbd {
     gap: 12px;
   }
 
-  #bar .icon {
-    display: inline-flex;
-    margin-right: -10px;
-  }
-
-  #answer .more {
+  #github .more {
     display: inline;
   }
 
@@ -999,26 +894,6 @@ kbd {
 
   #abuse {
     margin-right: -10px;
-  }
-
-  #showcase {
-    padding: 96px var(--side) 64px;
-  }
-
-  .pitch {
-    padding: 40px;
-  }
-
-  .features {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .features li {
-    padding: 24px 36px;
-  }
-
-  .features li:nth-child(even) {
-    border-left: 1px solid var(--line);
   }
 }
 

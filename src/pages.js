@@ -95,7 +95,7 @@ function openSettings(ui) {
     { id: 'shortcuts', name: 'Shortcuts', sign: 'keyboard', words: 'keys keyboard hotkey', fill: shortcuts },
     { line: true },
     { id: 'drive', name: 'Google Drive and links', sign: 'drive', words: 'sign in account share sharing', fill: drive },
-    { id: 'storage', name: 'Own storage', sign: 'storage', words: 'server bucket space', fill: own },
+    { id: 'storage', name: 'Own storage', sign: 'storage', words: 'server bucket space r2 s3 cloudflare amazon endpoint access key', fill: own },
     { line: true },
     { id: 'about', name: 'About', sign: 'info', words: 'version licence license privacy', fill: about }
   ]
@@ -202,7 +202,9 @@ function openSettings(ui) {
         const keys = ui.settings[name] ?? KEYS[name]
         const asks = waiting === name
         set.ariaPressed = asks
-        const spoken = mac ? keys.replace('Alt', 'Option').replace('Super', 'Command') : keys
+        const spoken = mac
+          ? keys.replace('Alt', 'Option').replace('Super', 'Command')
+          : keys.replace('Control', 'Ctrl').replace('Super', 'Windows')
         set.ariaLabel = asks ? 'Press the new keys' : `${words}: ${spoken.replaceAll('+', ' ')}. Change`
         set.title = asks ? 'Escape leaves them as they are' : 'Change these keys'
         set.replaceChildren(...(asks ? ['Press the new keys'] : writeKeys(keys, mac, 'kbd')))
@@ -459,7 +461,7 @@ function openSettings(ui) {
   }
   addEventListener('keydown', (event) => {
     const { key, ctrlKey, metaKey, altKey, shiftKey } = event
-    if (ui.view !== 'settings' || event.defaultPrevented || altKey || shiftKey || key.toLowerCase() !== 'f' || !(mac ? metaKey : ctrlKey)) return
+    if (ui.view !== 'settings' || event.defaultPrevented || document.querySelector('dialog[open]') || altKey || shiftKey || key.toLowerCase() !== 'f' || !(mac ? metaKey : ctrlKey)) return
     event.preventDefault()
     field.focus()
     field.select()

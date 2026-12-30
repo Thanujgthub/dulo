@@ -255,9 +255,15 @@ export function openFace({ settings, load, picture: fetch }) {
   }
 
   // Puts what settings.faceBack says behind the person. Until a picture has come, what was there before stays, but never the room.
+  let handTurn = 0
   async function hang() {
     const wanted = settings.faceBack
-    if (kindOf(wanted) !== 'picture') return (back = wanted)
+    if (kindOf(wanted) !== 'picture') {
+      handTurn++
+      hung?.close()
+      hung = undefined
+      return (back = wanted)
+    }
     if (back === 'none') back = undefined
     try {
       const bitmap = await fetch(wanted)
@@ -274,10 +280,13 @@ export function openFace({ settings, load, picture: fetch }) {
   // The worker gets a copy with its next picture of the camera: ours stays, for a worker that has to start again.
   async function hand() {
     if (!wall) return
+    const mine = ++handTurn
     const smaller = Math.min(1, LARGEST / Math.max(wall.width, wall.height))
-    hung?.close()
     const [resizeWidth, resizeHeight] = [Math.round(wall.width * smaller), Math.round(wall.height * smaller)]
-    hung = await createImageBitmap(wall, { resizeWidth, resizeHeight, resizeQuality: 'high' })
+    const copy = await createImageBitmap(wall, { resizeWidth, resizeHeight, resizeQuality: 'high' })
+    if (mine !== handTurn) return copy.close()
+    hung?.close()
+    hung = copy
   }
 
   let told

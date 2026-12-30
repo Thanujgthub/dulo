@@ -40,4 +40,9 @@ test('the detail decides how exact pictures are and how much data they may take'
   assert.ok(of('small').bitrate < of('normal').bitrate && of('normal').bitrate < of('best').bitrate)
   assert.ok(of('normal', 60).bitrate > of('normal').bitrate)
   assert.equal(createBudget(7e6, 19).at(0), 19)
+  for (const detail of ['small', 'normal', 'best']) {
+    for (const fps of [30, 60]) {
+      assert.equal(Number.isInteger(detailOf({ width: 1922, height: 1082 }, { detail, fps }).bitrate), true)
+    }
+  }
 })

@@ -40,7 +40,7 @@ jobs:
               {
                 echo "### \`GOOGLE_KEY\` is not set yet"
                 echo ""
-                echo "The repository variable \`GOOGLE_KEY\` is not set yet, so the player page falls back to Google's iframe and loses download, speed, timestamp-copy, upload-wait, and live expiry checks until \`GOOGLE_KEY\` is set and the **Pages** workflow is re-run (see \`docs/google-setup.md\`)."
+                echo "The repository variable \`GOOGLE_KEY\` is not set yet, so the player page falls back to Google's iframe and loses custom controls, download, speed, timestamp-copy, upload-wait, and Google metadata-based expiry refresh until \`GOOGLE_KEY\` is set and the **Pages** workflow is re-run (link-encoded expiry and its countdown remain enforced; see \`docs/google-setup.md\`)."
               } >> "$GITHUB_STEP_SUMMARY"
             fi
           elif [[ "$GOOGLE_KEY" =~ ^[A-Za-z0-9_-]+$ ]]; then

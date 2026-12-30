@@ -94,7 +94,7 @@ export const SETTINGS = {
     fits: (all) =>
       Array.isArray(all) &&
       all.length <= 12 &&
-      all.every((one) => typeof one?.name === 'string' && one.name.length <= 30 && Object.entries(one.set ?? {}).every(([key, value]) => LOOK.includes(key) && SETTINGS[key].fits(value)))
+      all.every((one) => typeof one?.name === 'string' && one.name.length <= 30 && one.set && typeof one.set === 'object' && !Array.isArray(one.set) && Object.entries(one.set).every(([key, value]) => LOOK.includes(key) && SETTINGS[key].fits(value)))
   },
 
   // Links

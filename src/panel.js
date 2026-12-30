@@ -287,7 +287,7 @@ addEventListener('focus', () => document.body.classList.remove('behind'))
 addEventListener('pagehide', save)
 addEventListener('keydown', (event) => {
   const { key, ctrlKey, metaKey, altKey, shiftKey } = event
-  if (event.defaultPrevented || altKey || shiftKey || !(ui.info.platform === 'darwin' ? metaKey : ctrlKey) || ui.view === 'hello') return
+  if (event.defaultPrevented || document.querySelector('dialog[open]') || altKey || shiftKey || !(ui.info.platform === 'darwin' ? metaKey : ctrlKey) || ui.view === 'hello') return
   const view = { 1: 'record', 2: 'videos', 3: 'settings', ',': 'settings' }[key]
   if (!view) return
   event.preventDefault()

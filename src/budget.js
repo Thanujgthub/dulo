@@ -8,7 +8,7 @@ const COARSE = 45
 export function detailOf({ width, height }, { detail, fps }) {
   const [fine, share] = DETAIL[detail]
   // Twice as many pictures differ less from each other.
-  return { fine, bitrate: Math.max(6e6, width * height * (fps > 30 ? 4.5 : 3)) * share }
+  return { fine, bitrate: Math.round(Math.max(6e6, width * height * (fps > 30 ? 4.5 : 3)) * share) }
 }
 
 /**

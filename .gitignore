@@ -6,3 +6,7 @@ data/
 src/google.json
 # The name under which Google hands it out.
 client_secret*.json
+.env*
+*.pem
+*.key
+CLAUDE.local.md

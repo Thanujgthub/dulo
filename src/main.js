@@ -2,7 +2,7 @@ import {
   app, BrowserWindow, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, powerMonitor, powerSaveBlocker, screen, session, shell, systemPreferences, Tray
 } from 'electron'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { mkdir, readFile, rm, stat, statfs } from 'node:fs/promises'
+import { lstat, mkdir, readFile, rm, stat, statfs } from 'node:fs/promises'
 import { constants, release, setPriority } from 'node:os'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -1020,13 +1020,14 @@ function state({ time, ...said }) {
 
 /** Whether Dulo may end now. If not, it does what is left to do, and then ends by itself. */
 function mayLeave(quit = false) {
-  if (goodbye || !panel || waitingForLinks) return (goodbye = true)
+  if (goodbye || !panel) return (goodbye = true)
   if (job) {
     quitting = quit || (quitAfterSaving && quitting)
     quitAfterSaving ||= quit || settings.closeTo === 'quit' // otherwise Dulo stays on anyway, and shows the video
     askToStop()
     return false
   }
+  if (waitingForLinks) return (goodbye = true)
   if (asking || picker) return false
   if (!quit && settings.closeTo === 'tray') {
     keepReady()
@@ -1224,14 +1225,15 @@ function videoPath(name) {
   const file = path.basename(String(name ?? lastVideo))
   if (!isVideo(file)) throw new Error('This is not one of your videos.')
   // The folder may be another one since the last recording.
-  return lastVideo && path.basename(lastVideo) === file ? lastVideo : path.join(settings.folder, file)
+  return lastVideo && path.basename(lastVideo) === file && path.dirname(lastVideo) === settings.folder ? lastVideo : path.join(settings.folder, file)
 }
 
 async function videoThere(name) {
   const file = videoPath(name)
-  await stat(file).catch(() => {
+  const info = await lstat(file).catch(() => {
     throw new Error('This video is not in its folder any more.')
   })
+  if (!info.isFile()) throw new Error('This is not one of your videos.')
   return file
 }
 
@@ -1437,6 +1439,7 @@ const api = {
   async pickFolder() {
     const { filePaths } = await ask('showOpenDialog', { defaultPath: settings.folder, properties: ['openDirectory', 'createDirectory'] })
     if (filePaths[0]) {
+      if (filePaths[0] !== settings.folder) lastVideo = undefined
       settings.folder = filePaths[0]
       store()
     }
@@ -1457,7 +1460,7 @@ const api = {
       throw error
     })
     if (leaveIfAsked()) return
-    if (settings.preupload) links?.prepare(video)
+    if (settings.preupload && (settings.after !== 'stay' || settings.autoLink)) links?.prepare(video)
     return { ...(await aboutVideo(video)), sending: Boolean(links?.uploadingFile(video)) }
   },
   async cancel({ again } = {}) {
@@ -1519,6 +1522,7 @@ const api = {
     freeForChange()
     if (links?.provider === 'drive' && links.needsSweep && !(await agree('Switch from Google Drive?', STILL_THERE, 'Switch'))) return { canceled: true }
     await saveS3({ folder: app.getPath('userData'), config, packaged: app.isPackaged })
+    if (links?.provider === 'drive' && links.connected) await links.disconnect().catch(() => {})
     await reopenLinks()
     return init()
   },

@@ -30,10 +30,10 @@
     <h2>What stays on your computer</h2>
     <p>Your recordings and your settings stay on your computer. If you sign in with Google or connect your own bucket, your sign-in or the keys of the bucket are stored there too, encrypted.</p>
     <p>Dulo looks for your face in the camera picture to follow you, and can blur the room behind you. Both happen on your computer. No picture is sent anywhere for that.</p>
-    <p>While you record, Dulo notices where you click and that you type, so that it can zoom in there. It never learns what you type, and it stores none of this.</p>
+    <p>While you record, Dulo notices where you click and that you type, so that it can zoom in there. It never reads or stores what you type. If you switch on <strong>Show shortcuts</strong>, modifier combinations (like Ctrl+C) appear briefly in the recorded video; plain typing is never shown.</p>
 
     <h2>Google Drive</h2>
-    <p>Dulo talks to Google only after you press “Sign in with Google”. It asks for one permission (<code>drive.file</code>): it can see and change only the files and folders it made itself, not the rest of your Drive.</p>
+    <p>The desktop app talks to Google with your account only after you press “Sign in with Google”. It asks for one permission (<code>drive.file</code>): it can see and change only the files and folders it creates or opens itself, not the rest of your Drive.</p>
     <ul>
       <li>It makes a folder called Dulo. A video goes there when you create a link for it. If you switch on <strong>Have the link ready sooner</strong>, Dulo puts each new video there right after you stop. Until you create a link only you can see it, and if you go on without one, Dulo deletes it from your Drive again.</li>
       <li>When you create a link, Dulo lets anyone who has it watch and download that video, without signing in. They can also see the name of the file, and Google may show them your name and email address as its owner.</li>
@@ -45,10 +45,10 @@
     <p>You can end Dulo's access with <strong>Sign out</strong> in Dulo, behind the button with your account, or in your <a href="https://myaccount.google.com/connections">Google Account</a>.</p>
 
     <h2>Cloudflare R2 or S3 (optional)</h2>
-    <p>Instead of Google Drive, you can connect your own Cloudflare R2 or S3-compatible bucket in Dulo. Your credentials are stored encrypted on your computer, and videos go straight between your computer, your bucket and your viewer's browser. Presigned links expire on the server even while your computer is off, and Dulo still has no server.</p>
+    <p>Instead of Google Drive, you can connect your own Cloudflare R2 or S3-compatible bucket in Dulo. Your credentials are stored encrypted on your computer, and videos go straight between your computer, your bucket and your viewer's browser. Timed presigned links expire on the server even while your computer is off; links set to “Never” require a public URL you configure and stay available until you delete the file or change access. Dulo still has no server.</p>
 
     <h2>The page where a video is watched</h2>
-    <p>The page is hosted by GitHub and the video comes straight from Google (or from your own bucket, if you connected one). So GitHub and Google (or your storage provider) learn what any website learns, such as the visitor's internet address, under their own privacy policies. The page adds no cookies, no tracking, and no GitHub API calls on load — links to Dulo’s GitHub page and downloads are plain static links contacted only if clicked. Dulo checks whether the player is online without sending your account details or video. If it is unavailable, Dulo shares the Google Drive video page, which may set Google’s cookies.</p>
+    <p>The page is hosted by GitHub and the video comes straight from Google Drive (via the public web API key or Google’s preview player) or from your own bucket. So GitHub and Google (or your storage provider) learn what any website learns, such as the visitor's internet address, under their own privacy policies. The page sets no Dulo cookies, runs no analytics or ads, and makes no GitHub API calls on load — the link to Dulo’s GitHub repository is a plain static link contacted only if clicked. Playback speed and volume choices stay locally in the viewer’s browser storage. Dulo checks whether the player is online without sending your account details or video. If the Drive API player is unavailable, Dulo falls back to Google’s embedded player, which may set Google’s cookies.</p>
 
     <h2>Questions</h2>
     <p>Ask on the <a href="https://github.com/Thanujgthub/dulo/issues">project's issue page</a>. It is public, so do not write anything private there.</p>

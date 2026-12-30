@@ -181,7 +181,9 @@ export async function launch(t, { data, stubsExtra = '', args = [], reuse = fals
   let closed = false
   app.on('close', () => ((closed = true), release()))
   t.after(async () => {
-    if (!closed) process.kill(pid) // asked to close, it would save or upload first
+    if (!closed) {
+      try { process.kill(pid) } catch {} // may have exited between check and kill
+    }
     await app.close().catch(() => {})
     release()
   })

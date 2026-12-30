@@ -45,7 +45,7 @@ before(async () => {
   })
   await once(server.listen(0, '127.0.0.1'), 'listening')
   origin = `http://127.0.0.1:${server.address().port}`
-  browser = await chromium.launch({ channel: 'msedge', headless: true })
+  browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : 'chrome', headless: true })
 })
 
 after(async () => {
@@ -741,7 +741,7 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
         google.info = (route) => held.then(() => route.fulfill({ headers: cors, json: details }))
         await page.addInitScript(() => localStorage.setItem('dulo-speed', '1.25'))
         const places = (...parts) => page.evaluate((parts) => parts.map((part) => [part, JSON.stringify(document.querySelector(part).getBoundingClientRect())]), parts)
-        const buttons = ['main', '#download', '#speed', '#abuse', '#made']
+        const buttons = ['main', '#github', '#download', '#speed', '#abuse', '#made']
         await visit()
         await page.getByText('Loading…').waitFor()
         assert.equal(await page.locator('#speed').isVisible(), false)
@@ -825,34 +825,22 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
     assert.equal(await page.locator('#picture').getAttribute('data-idle'), '')
   })
 
-  test('Reply with Dulo and GitHub links work without blocking playback or leaking requests', async (t) => {
+  test('GitHub repo link works without direct OS downloads or leaking requests', async (t) => {
     const { page, requests, visit, play } = await open(t, { viewport: { width: 1280, height: 800 } })
     await visit()
     await play.click()
     await reaches(page, 0.2)
 
     assert.equal(requests.some(({ url }) => /github\.com/i.test(url)), false)
-    for (const href of [
-      'https://github.com/Thanujgthub/dulo',
-      'https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-Setup.exe',
-      'https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-arm64.dmg',
-      'https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-x64.dmg'
-    ]) {
-      const links = page.locator(`a[href="${href}"]`)
-      const count = await links.count()
-      assert.ok(count >= 1, `missing link ${href}`)
-      for (let i = 0; i < count; i++) {
-        assert.equal(await links.nth(i).getAttribute('target'), '_blank', href)
-        assert.equal(await links.nth(i).getAttribute('rel'), 'noopener noreferrer', href)
-      }
-    }
-
-    await page.locator('#answer').click()
-    assert.equal(await page.locator('#reply').evaluate((el) => el.open), true)
+    assert.equal(await page.locator('#showcase, #reply, #answer').count(), 0)
+    assert.equal(await page.locator('a[href*=".exe"], a[href*=".dmg"]').count(), 0)
+    const repoLink = page.locator('#github')
+    assert.deepEqual(
+      [await repoLink.getAttribute('href'), await repoLink.getAttribute('target'), await repoLink.getAttribute('rel')],
+      ['https://github.com/Thanujgthub/dulo', '_blank', 'noopener noreferrer']
+    )
+    assert.equal(await repoLink.isVisible(), true)
     assert.equal(await page.evaluate(() => document.querySelector('video').paused), false)
-    await page.keyboard.press('Escape')
-    assert.equal(await page.locator('#reply').evaluate((el) => el.open), false)
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'answer')
   })
 
   test('Reload player refreshes Google preview iframe when no key is set', async (t) => {
@@ -868,7 +856,7 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
 
   test('small, and without anything from elsewhere', async () => {
     const texts = await Promise.all(files.map((name) => readFile(path.join(root, 'site/v', name), 'utf8')))
-    assert.ok(texts.reduce((sum, text) => sum + Buffer.byteLength(text), 0) < 60_000)
+    assert.ok(texts.reduce((sum, text) => sum + Buffer.byteLength(text), 0) < 52_000)
     assert.doesNotMatch(texts[0], /<(script|link rel="stylesheet")[^>]*https?:/)
     assert.match(texts[0], /name="robots" content="noindex"/)
   })

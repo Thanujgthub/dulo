@@ -1,5 +1,6 @@
 // The files of videos: one that grows while Dulo records, the normal MP4 it becomes, and all in the folder.
-import { mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { lstat, mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
@@ -33,8 +34,9 @@ export async function openPart(folder) {
 export const isVideo = (name) => name.endsWith('.mp4') && !name.endsWith(PART) && !name.startsWith('.')
 
 export async function aboutVideo(file) {
-  const { size, mtimeMs: time } = await stat(file)
-  return { name: path.basename(file), url: pathToFileURL(file).href, size, time }
+  const info = await lstat(file)
+  if (!info.isFile()) throw new Error('This is not one of your videos.')
+  return { name: path.basename(file), url: pathToFileURL(file).href, size: info.size, time: info.mtimeMs }
 }
 
 /** The finished videos in a folder, newest first. */
@@ -198,9 +200,9 @@ export async function cutVideo(file, from, to) {
   const total = await seconds(file)
   const clampedStart = Math.max(0, start)
   const clampedEnd = Math.min(total, end)
-  if (clampedEnd - clampedStart < 0.5) throw new Error('Choose a longer part.')
+  if (clampedEnd - clampedStart < 0.5 - 1e-6) throw new Error('Choose a longer part.')
   const target = await freeCutTarget(file)
-  const copy = target + '.tmp'
+  const copy = `${target}.${randomUUID()}.tmp`
   try {
     await rewrite(file, copy, { start: clampedStart, end: clampedEnd })
     await move(copy, target)
@@ -213,7 +215,7 @@ export async function cutVideo(file, from, to) {
 
 export async function finalize(part) {
   const final = await freeTarget(part)
-  const copy = final + '.tmp'
+  const copy = `${final}.${randomUUID()}.tmp`
   try {
     await rewrite(part, copy)
     await move(copy, final)
@@ -233,7 +235,9 @@ export async function recover(folder) {
     const part = path.join(folder, name)
     try {
       // The first piece comes after two seconds. Before that there are only 28 bytes, and nothing that could be played.
-      if ((await stat(part)).size > 1000) saved.push(await finalize(part))
+      const info = await lstat(part)
+      if (!info.isFile()) continue
+      if (info.size > 1000) saved.push(await finalize(part))
       else await rm(part)
     } catch (error) {
       console.error(`Could not rescue ${name}:`, error) // the others still can
