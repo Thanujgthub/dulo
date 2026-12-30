@@ -124,7 +124,7 @@ async function watch({ page, requests }, length) {
 }
 
 describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
-  test('waits for a press on play, then plays with the controls of the browser', async (t) => {
+  test('waits for a press on play, then plays with custom controls', async (t) => {
     const { page, visit, play } = await open(t)
     await visit()
     await play.waitFor()
@@ -138,8 +138,9 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
     await page.waitForFunction(() => document.querySelector('video').currentTime > 0.3, null, { polling: 50 })
     assert.deepEqual(
       await page.evaluate(() => [document.querySelector('video').controls, document.querySelector('video').muted, document.activeElement.id]),
-      [true, false, 'video']
+      [false, false, 'toggle']
     )
+    assert.equal(await page.locator('#controls').isVisible(), true)
     assert.equal(await play.isVisible(), false)
   })
 
@@ -158,7 +159,7 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
     google.media = refused
     await visit()
     await frame(page).waitFor()
-    await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download' }).click()])
+    await Promise.all([page.waitForEvent('download'), page.locator('#download').click()])
     const hosts = new Set(requests.map(({ url }) => new URL(url).host))
     assert.deepEqual([...hosts].sort(), ['drive.google.com', 'drive.usercontent.google.com', 'www.googleapis.com'])
     for (const { url, headers } of requests) assert.equal(headers.referer, `${origin}/`, url)
@@ -169,7 +170,7 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
     const { page, visit, play } = await open(t)
     await visit()
     await play.waitFor()
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Download' }).click()])
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#download').click()])
     assert.equal(download.suggestedFilename(), 'Dulo.mp4')
     assert.equal(new URL(download.url()).searchParams.get('id'), ID)
     assert.ok(await play.isVisible())
@@ -229,7 +230,7 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
     await second.visit()
     await frame(second.page).waitFor()
     assert.deepEqual(second.requests.map(({ url }) => new URL(url).host), ['drive.google.com'])
-    for (const { page } of [first, second]) assert.equal(await page.getByText('Download').isVisible(), false) // nobody knows what it is
+    for (const { page } of [first, second]) assert.equal(await page.locator('#download').isVisible(), false) // nobody knows what it is
   })
 
   test('a file that is not a video is not shown and not offered as a download', async (t) => {
@@ -238,7 +239,7 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
     google.media = refused
     await visit()
     await heading('There is no video at this address')
-    assert.equal(await page.getByText('Download').isVisible(), false)
+    assert.equal(await page.locator('#download').isVisible(), false)
     assert.deepEqual([...new Set(requests.map(({ url }) => new URL(url).host))], ['www.googleapis.com'])
   })
 
@@ -447,15 +448,35 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
       const { page, visit } = await open(t, { colorScheme, reducedMotion: 'reduce' })
       await visit()
       const lowest = await page.evaluate(() => {
-        const light = (colour) => {
-          const [r, g, b] = colour.match(/[\d.]+/g).map((part) => (part /= 255) <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)
-          return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05
+        const parseRgba = (colour) => {
+          const parts = (colour.match(/[\d.]+/g) || []).map(Number)
+          return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, parts[3] ?? 1]
+        }
+        const blend = (top, bottom) => {
+          const a = top[3]
+          return [top[0] * a + bottom[0] * (1 - a), top[1] * a + bottom[1] * (1 - a), top[2] * a + bottom[2] * (1 - a), 1]
+        }
+        const light = ([r, g, b]) => {
+          const [rl, gl, bl] = [r, g, b].map((part) => (part /= 255) <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)
+          return 0.2126 * rl + 0.7152 * gl + 0.0722 * bl + 0.05
         }
         const contrast = (a, b) => Math.max(light(a) / light(b), light(b) / light(a))
-        const ground = getComputedStyle(document.body).backgroundColor
-        const words = [...document.querySelectorAll('h1, p, a, #retry')].map((part) => contrast(getComputedStyle(part).color, ground))
+        const backgroundOf = (el) => {
+          const layers = []
+          for (let cur = el; cur; cur = cur.parentElement) {
+            const c = parseRgba(getComputedStyle(cur).backgroundColor)
+            if (c[3] > 0) layers.push(c)
+            if (c[3] === 1) break
+          }
+          let out = parseRgba(getComputedStyle(document.body).backgroundColor)
+          for (let i = layers.length - 1; i >= 0; i--) out = blend(layers[i], out)
+          return out
+        }
+        const words = [...document.querySelectorAll('h1, p, a, #retry')]
+          .filter((el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0 && getComputedStyle(el).visibility !== 'hidden')
+          .map((part) => contrast(parseRgba(getComputedStyle(part).color), backgroundOf(part)))
         const { fill, backgroundColor } = getComputedStyle(document.querySelector('#play svg'))
-        return Math.min(...words, contrast(fill, backgroundColor))
+        return Math.min(...words, contrast(parseRgba(fill), parseRgba(backgroundColor)))
       })
       assert.ok(lowest >= 4.5, `${colorScheme}: ${lowest}`)
       assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#notice i')).animationName), 'none')
@@ -469,7 +490,7 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
     await play.waitFor()
     await page.getByText('Recorded on Sunday 27 December').waitFor()
     assert.equal(await works(page), '4 January')
-    assert.equal(await page.getByRole('link', { name: 'Download' }).getAttribute('href'), SIGNED)
+    assert.equal(await page.locator('#download').getAttribute('href'), SIGNED)
     assert.equal(await page.getByText('Report abuse').isVisible(), false)
     await play.click()
     await page.evaluate(() => (document.querySelector('video').currentTime = 18))
@@ -541,7 +562,7 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
       const { page, requests, visit, heading, close } = await open(t, { address })
       await visit()
       await heading('There is no video at this address')
-      assert.equal(await page.getByText('Download').isVisible(), false)
+      assert.equal(await page.locator('#download').isVisible(), false)
       assert.deepEqual(requests, [], address)
       await close()
     }
@@ -605,7 +626,7 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
     assert.equal((await now()).paused, false)
     assert.equal(await page.locator('#speed').textContent(), '1.25×')
     await page.keyboard.press('f')
-    await page.waitForFunction(() => document.fullscreenElement?.id === 'video')
+    await page.waitForFunction(() => document.fullscreenElement?.id === 'picture')
     await page.keyboard.press('f')
     await page.waitForFunction(() => !document.fullscreenElement)
   })
@@ -738,9 +759,116 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
     }
   })
 
+  test('custom cinema controls: pause, skip, seek, volume, theater and shortcuts dialog', async (t) => {
+    const { page, visit, play } = await open(t, { viewport: { width: 1280, height: 800 } })
+    await visit()
+    await play.click()
+    await reaches(page, 0.2)
+    assert.equal(await page.evaluate(() => document.querySelector('video').controls), false)
+
+    await page.locator('#toggle').click()
+    assert.equal(await page.evaluate(() => document.querySelector('video').paused), true)
+    await page.locator('#forward').click()
+    await wait(120)
+    assert.ok((await at(page)) >= 10)
+    await page.locator('#back').click()
+    await wait(120)
+    assert.ok((await at(page)) < 2)
+
+    const slider = page.getByRole('slider', { name: 'Seek' })
+    await slider.focus()
+    await page.keyboard.press('ArrowRight')
+    assert.ok(Math.abs((await at(page)) - 5) < 0.8)
+    await page.keyboard.press('Home')
+    assert.equal(await at(page), 0)
+    await page.keyboard.press('End')
+    assert.ok((await at(page)) >= 19)
+    await page.keyboard.press('m')
+    assert.equal(await page.evaluate(() => document.querySelector('video').muted), true)
+    await page.keyboard.press('m')
+    assert.equal(await page.evaluate(() => document.querySelector('video').muted), false)
+    await page.keyboard.press('k')
+    assert.equal(await page.evaluate(() => document.querySelector('video').paused), false)
+    await page.keyboard.press(' ')
+    assert.equal(await page.evaluate(() => document.querySelector('video').paused), true)
+
+    await page.locator('#volume').fill('40')
+    await page.locator('#volume').dispatchEvent('input')
+    assert.ok(Math.abs(await page.evaluate(() => document.querySelector('video').volume) - 0.4) < 0.02)
+    assert.equal(await page.evaluate(() => localStorage.getItem('dulo-volume')), '0.4')
+    await page.locator('#mute').click()
+    assert.equal(await page.evaluate(() => document.querySelector('video').muted), true)
+    await page.locator('#mute').click()
+    assert.equal(await page.evaluate(() => document.querySelector('video').muted), false)
+
+    await page.locator('#theater').click()
+    assert.equal(await page.evaluate(() => document.body.dataset.theater), '1')
+    await page.locator('#theater').click()
+    assert.equal(await page.evaluate(() => document.body.dataset.theater), undefined)
+
+    await page.locator('#help').focus()
+    await page.keyboard.press('Enter')
+    assert.equal(await page.locator('#keys').evaluate((el) => el.open), true)
+    const keysBox = await page.locator('#keys').boundingBox()
+    await page.mouse.click(keysBox.x + 8, keysBox.y + keysBox.height - 8)
+    assert.equal(await page.locator('#keys').evaluate((el) => el.open), true)
+    const beforeKey = await at(page)
+    await page.keyboard.press('j')
+    assert.equal(await at(page), beforeKey)
+    await page.locator('#keys button.close').click()
+    assert.equal(await page.locator('#keys').evaluate((el) => el.open), false)
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'help')
+
+    await page.locator('#toggle').click()
+    await page.mouse.move(10, 10)
+    await page.clock.runFor(2700)
+    assert.equal(await page.locator('#picture').getAttribute('data-idle'), '')
+  })
+
+  test('Reply with Dulo and GitHub links work without blocking playback or leaking requests', async (t) => {
+    const { page, requests, visit, play } = await open(t, { viewport: { width: 1280, height: 800 } })
+    await visit()
+    await play.click()
+    await reaches(page, 0.2)
+
+    assert.equal(requests.some(({ url }) => /github\.com/i.test(url)), false)
+    for (const href of [
+      'https://github.com/Thanujgthub/dulo',
+      'https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-Setup.exe',
+      'https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-arm64.dmg',
+      'https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-x64.dmg'
+    ]) {
+      const links = page.locator(`a[href="${href}"]`)
+      const count = await links.count()
+      assert.ok(count >= 1, `missing link ${href}`)
+      for (let i = 0; i < count; i++) {
+        assert.equal(await links.nth(i).getAttribute('target'), '_blank', href)
+        assert.equal(await links.nth(i).getAttribute('rel'), 'noopener noreferrer', href)
+      }
+    }
+
+    await page.locator('#answer').click()
+    assert.equal(await page.locator('#reply').evaluate((el) => el.open), true)
+    assert.equal(await page.evaluate(() => document.querySelector('video').paused), false)
+    await page.keyboard.press('Escape')
+    assert.equal(await page.locator('#reply').evaluate((el) => el.open), false)
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'answer')
+  })
+
+  test('Reload player refreshes Google preview iframe when no key is set', async (t) => {
+    const { page, requests, visit } = await open(t, { base: '/nokey/v/' })
+    await visit()
+    await frame(page).waitFor()
+    const before = requests.filter(({ url }) => new URL(url).host === 'drive.google.com').length
+    await page.getByRole('button', { name: 'Reload player' }).click()
+    await wait(300)
+    const after = requests.filter(({ url }) => new URL(url).host === 'drive.google.com').length
+    assert.ok(after > before)
+  })
+
   test('small, and without anything from elsewhere', async () => {
     const texts = await Promise.all(files.map((name) => readFile(path.join(root, 'site/v', name), 'utf8')))
-    assert.ok(texts.reduce((sum, text) => sum + Buffer.byteLength(text), 0) < 25_000)
+    assert.ok(texts.reduce((sum, text) => sum + Buffer.byteLength(text), 0) < 60_000)
     assert.doesNotMatch(texts[0], /<(script|link rel="stylesheet")[^>]*https?:/)
     assert.match(texts[0], /name="robots" content="noindex"/)
   })

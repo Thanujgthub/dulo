@@ -48,7 +48,7 @@
     <p>Instead of Google Drive, you can connect your own Cloudflare R2 or S3-compatible bucket in Dulo. Your credentials are stored encrypted on your computer, and videos go straight between your computer, your bucket and your viewer's browser. Presigned links expire on the server even while your computer is off, and Dulo still has no server.</p>
 
     <h2>The page where a video is watched</h2>
-    <p>The page is hosted by GitHub and the video comes straight from Google (or from your own bucket, if you connected one). So GitHub and Google (or your storage provider) learn what any website learns, such as the visitor's internet address, under their own privacy policies. The page adds no cookies and no tracking. Dulo checks whether the player is online without sending your account details or video. If it is unavailable, Dulo shares the Google Drive video page, which may set Google’s cookies.</p>
+    <p>The page is hosted by GitHub and the video comes straight from Google (or from your own bucket, if you connected one). So GitHub and Google (or your storage provider) learn what any website learns, such as the visitor's internet address, under their own privacy policies. The page adds no cookies, no tracking, and no GitHub API calls on load — links to Dulo’s GitHub page and downloads are plain static links contacted only if clicked. Dulo checks whether the player is online without sending your account details or video. If it is unavailable, Dulo shares the Google Drive video page, which may set Google’s cookies.</p>
 
     <h2>Questions</h2>
     <p>Ask on the <a href="https://github.com/Thanujgthub/dulo/issues">project's issue page</a>. It is public, so do not write anything private there.</p>
