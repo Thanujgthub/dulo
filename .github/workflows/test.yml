@@ -1,0 +1,37 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      # Screen-capture suites need a real desktop session, so runners skip them unless dispatched manually.
+      # Run them locally with "npm test". Every headless test runs here on both Windows (pwsh) and macOS (bash).
+      - run: >-
+          node --experimental-test-module-mocks --test
+          test/budget.test.js test/devices.test.js test/draw.test.js test/drive.test.js
+          test/finalize.test.js test/follow.test.js test/links.test.js test/painter.test.js
+          test/person.test.js test/player.test.js test/s3.test.js test/scene.test.js
+          test/shapes.test.js test/start.test.js test/zoom.test.js
+      # Only with "Run workflow": shows how far recording/UI works on a Mac when nobody has one.
+      # A failure can come from the runner, so it does not stop anybody's work.
+      - if: github.event_name == 'workflow_dispatch'
+        run: node --experimental-test-module-mocks --test --test-concurrency=1 test/windows.test.js test/recording.test.js test/app.test.js test/camera.test.js test/settings.test.js test/extras.test.js

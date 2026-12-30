@@ -1,0 +1,8 @@
+node_modules/
+dist/
+data/
+*.lnk
+# The Google client of this copy. The release workflow writes it from a secret.
+src/google.json
+# The name under which Google hands it out.
+client_secret*.json

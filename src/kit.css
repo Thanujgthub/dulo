@@ -1,0 +1,1238 @@
+/* The look of all controls, in the main window and in the floating bar. Black, white and neutral greys: the most colourful thing
+   on the screen is the video. White is what is on, red is for recording. What is higher is one step lighter, and has no line. */
+:root {
+  color-scheme: dark;
+
+  --ground: #000; /* window, title bar, around the preview */
+  --panel: #101010; /* the column beside the preview, groups of settings */
+  --control: #1c1c1c; /* buttons, fields, menus */
+  --hover: #262626;
+  --chosen: #303030; /* chosen and pressed */
+  --float: #1c1c1c; /* what lies over the page: menus, questions, messages */
+  --above: #303030; /* a button on that, and the line of a menu that the pointer is on */
+  --track: #606060; /* the empty part of a slider */
+  --line: #ffffff1a;
+  --quiet: #757575; /* a switch that is off, words that do nothing now */
+  --text: #f5f5f5;
+  --second: #b4b4b4;
+  --third: #9a9a9a;
+  --fill: #fff;
+  --on-fill: #000;
+  --rec: #d92d27;
+  --bad: #ff8a80;
+  --good: #5fd08a;
+  --shadow: 0 8px 24px #0009;
+
+  /* The only times and curves. The first is 0 for people who want less motion. */
+  --go: 250ms;
+  --fade: 167ms;
+  --quick: 83ms;
+  --enter: cubic-bezier(0, 0, 0, 1);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --ground: #f1f1f1;
+    --panel: #fbfbfb;
+    --control: #e4e4e4;
+    --hover: #dadada;
+    --chosen: #cbcbcb;
+    --float: #fff;
+    --above: #e4e4e4;
+    --track: #8a8a8a;
+    --line: #00000019;
+    --quiet: #7b7b7b;
+    --text: #141414;
+    --second: #454545;
+    --third: #5c5c5c;
+    --fill: #141414;
+    --on-fill: #fff;
+    --bad: #b3261e;
+    --good: #14733a;
+    --shadow: 0 8px 24px #0003;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --line: var(--quiet);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --go: 0s;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+body {
+  height: 100vh;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--text);
+  font: 13px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  cursor: default;
+  user-select: none;
+}
+
+/* Only two weights: Segoe draws 500 as wide as 600. */
+h1,
+h2,
+h3,
+b {
+  font: inherit;
+  font-weight: 600;
+}
+
+h1 {
+  font: 600 20px/28px "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+}
+
+h2 {
+  font-size: 15px;
+}
+
+small {
+  color: var(--third);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea,
+kbd {
+  color: inherit;
+  font: inherit;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--text), transparent 72%);
+}
+
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+[tabindex="-1"]:focus-visible {
+  outline: none; /* it only gets the focus so that it is read out */
+}
+
+svg {
+  flex: none;
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+img,
+video,
+canvas {
+  display: block;
+}
+
+/* Buttons. `main` is the one thing this page is for, only one of them is to be seen at a time. */
+
+button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--control);
+  white-space: nowrap;
+  transition: background-color var(--quick) linear;
+  -webkit-app-region: no-drag;
+}
+
+button:hover {
+  background: var(--hover);
+}
+
+button:active,
+button[aria-pressed="true"],
+button[aria-expanded="true"] {
+  background: var(--chosen);
+}
+
+button.plain,
+button.icon {
+  background: none;
+  color: var(--second);
+}
+
+button.plain:hover,
+button.icon:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+:is(button.plain, button.icon):is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: var(--chosen);
+  color: var(--text);
+}
+
+button.icon {
+  width: 32px;
+  padding: 0;
+}
+
+button.small {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+}
+
+button.icon.small {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+button.main,
+button.main:hover {
+  background: var(--fill);
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
+button.main:hover {
+  background: color-mix(in srgb, var(--fill), var(--on-fill) 10%);
+}
+
+button.main:active {
+  background: color-mix(in srgb, var(--fill), var(--on-fill) 22%);
+}
+
+button.bad,
+.error {
+  color: var(--bad);
+}
+
+:disabled:not(option),
+fieldset:disabled .name {
+  color: var(--quiet);
+}
+
+button:disabled {
+  background: var(--control);
+}
+
+button.main:disabled {
+  background: var(--control);
+  color: var(--third);
+}
+
+button.icon:disabled,
+button.plain:disabled {
+  background: none;
+}
+
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--control);
+  color: var(--second);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.keys {
+  display: inline-flex;
+  gap: 4px;
+}
+
+/* Fields */
+
+input[type="text"],
+input[type="search"],
+input[type="password"],
+input[type="url"],
+.value,
+textarea {
+  min-width: 0;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--control);
+  user-select: text;
+  cursor: text;
+}
+
+textarea {
+  width: 100%;
+  height: 112px;
+  min-height: 64px;
+  margin-bottom: 4px;
+  padding: 8px 12px;
+  resize: vertical;
+}
+
+::placeholder {
+  color: var(--third);
+  opacity: 1;
+}
+
+/* A group of rows, and one row: the name at the left, the control at the right. */
+
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 16px;
+}
+
+.group + .group {
+  border-top: 1px solid var(--line);
+}
+
+.group > .head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.group > .head > :first-child {
+  flex: 1;
+}
+
+.group > .idle {
+  margin-bottom: 4px;
+  color: var(--third);
+}
+
+.group > .idle:empty {
+  display: none;
+}
+
+.group > .rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+}
+
+.row > .name {
+  min-width: 0;
+  color: var(--second);
+}
+
+.row small {
+  display: none; /* there is room for them on the settings page, see .wide. Here it is a tooltip */
+}
+
+.row.slider {
+  grid-template-columns: 92px minmax(0, 1fr) 48px;
+}
+
+select > button {
+  display: contents;
+}
+
+selectedcontent {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The control has the whole width, its name stands above it. */
+.row.tall {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.row.device > select {
+  width: 100%;
+  height: 32px;
+}
+
+.row.tall.bare > .name {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+}
+
+/* Switch */
+
+.switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1.5px var(--quiet);
+  transition: background-color var(--quick) linear;
+}
+
+.switch::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto auto 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--second);
+  transition: translate var(--quick) linear;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.switch:hover {
+  background: var(--hover);
+}
+
+.switch:checked {
+  background: var(--fill);
+  box-shadow: none;
+}
+
+.switch:checked::before {
+  translate: 16px;
+  background: var(--on-fill);
+}
+
+.switch:disabled {
+  opacity: 0.4;
+}
+
+/* Slider: --at is from 0 to 1. The knob is 14 wide, so its middle goes from 7 to the width less 7. */
+
+input[type="range"] {
+  --knob: calc(7px + var(--at, 0) * (100% - 14px));
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  background: none;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--text) var(--knob), var(--track) var(--knob));
+}
+
+/* From the middle to both sides. */
+input[type="range"].both::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    var(--track) min(var(--knob), 50%),
+    var(--text) min(var(--knob), 50%) max(var(--knob), 50%),
+    var(--track) max(var(--knob), 50%)
+  );
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 7px;
+  background: var(--text);
+  box-shadow: 0 0 0 3px var(--panel); /* a gap, so the knob is clear of its track */
+}
+
+input[type="range"]:hover::-webkit-slider-thumb {
+  background: var(--fill);
+}
+
+input[type="range"]:focus-visible {
+  outline: none;
+}
+
+input[type="range"]:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+input[type="range"]:disabled {
+  opacity: 0.4;
+}
+
+.value {
+  width: 48px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: none;
+  text-align: right;
+}
+
+.value:hover:enabled {
+  background: var(--hover);
+}
+
+.value:focus {
+  outline: 1px solid var(--second);
+  outline-offset: 0;
+  background: var(--control);
+}
+
+/* Two to four words of which one is chosen */
+
+.segment {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+  height: 28px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--control);
+}
+
+.segment label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 8px;
+  border-radius: 4px;
+  color: var(--second);
+  white-space: nowrap;
+}
+
+.segment label:hover {
+  color: var(--text);
+}
+
+.segment label:has(:checked) {
+  background: var(--chosen);
+  color: var(--text);
+}
+
+:is(.segment, .tiles, .swatches, .shapes, .behind) input[type="radio"] {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  outline: none;
+}
+
+label:has(input[type="radio"]:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.segment:has(:disabled) label {
+  color: var(--quiet);
+}
+
+/* So that the controls below each other begin at the same line. */
+.row:not(.tall) > :is(.segment, select) {
+  min-width: 160px;
+}
+
+/* On light grey, a chosen part is white and lies a little higher. */
+@media (prefers-color-scheme: light) {
+  :is(.segment, .shapes) label:has(:checked) {
+    background: var(--float);
+    box-shadow: 0 1px 2px #0003;
+  }
+}
+
+/* Menu: the select of the system, drawn by us. */
+
+select,
+::picker(select) {
+  appearance: base-select;
+}
+
+select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  height: 28px;
+  min-height: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--control);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+select:hover:enabled {
+  background: var(--hover);
+}
+
+select:open {
+  background: var(--chosen);
+}
+
+select::picker-icon {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: -4px 2px 0 0;
+  border: solid var(--third);
+  border-width: 0 1.5px 1.5px 0;
+  transform: scale(0.75) rotate(45deg);
+}
+
+::picker(select),
+.menu,
+[popover] {
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--float);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  scrollbar-width: thin;
+}
+
+::picker(select) {
+  max-height: 320px;
+  margin: 4px 0;
+}
+
+option,
+.menu button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  height: auto;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+}
+
+:is(option, .menu button):is(:hover, :focus-visible) {
+  background: var(--above);
+  outline: none;
+}
+
+option::checkmark {
+  order: 1;
+  margin-left: auto;
+  color: var(--second);
+}
+
+option:disabled {
+  color: var(--quiet);
+}
+
+.menu hr {
+  margin: 4px 8px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.menu [aria-checked="true"] > svg {
+  margin-left: auto;
+}
+
+.menu kbd {
+  margin-left: auto;
+  background: none;
+}
+
+.menu button.bad {
+  color: var(--bad);
+}
+
+/* Opens at its button, see popover() */
+[popover] {
+  position: fixed;
+  inset: auto;
+  top: anchor(bottom);
+  right: anchor(right);
+  margin: 4px 0;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+}
+
+[popover].left {
+  right: auto;
+  left: anchor(left);
+}
+
+/* Colours and pictures */
+
+.swatches,
+.tiles,
+.shapes,
+.behind {
+  display: grid;
+  gap: 8px;
+}
+
+.swatches {
+  grid-template-columns: repeat(auto-fill, 28px);
+}
+
+.tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pictures {
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+:is(.swatches, .tiles, .behind) label,
+.tiles button {
+  position: relative;
+  display: block;
+}
+
+.swatches label,
+.tiles :is(label, button) {
+  overflow: hidden;
+  height: 28px;
+  padding: 0;
+  border-radius: 6px;
+  background: var(--colour, var(--control));
+}
+
+.tiles :is(label, button) {
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+
+.tiles button {
+  display: grid;
+  place-items: center;
+  color: var(--second);
+}
+
+.tiles .first {
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: flex;
+  height: 32px;
+  padding: 0 12px;
+  aspect-ratio: auto;
+  color: var(--text);
+}
+
+.tiles .first:hover {
+  background: var(--hover);
+}
+
+/* "Own picture" is longer than the other three. */
+.pictures > .segment {
+  grid-auto-columns: auto;
+}
+
+.tiles img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The thin edge, and what is chosen: inside of the edge, so it differs from the focus outside. */
+:is(.swatches label, .tiles label, .behind label > span)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text), transparent 76%);
+  pointer-events: none;
+}
+
+:is(.swatches label, .tiles label):hover::after,
+.behind label:hover > span::after {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text), transparent 50%);
+}
+
+:is(.swatches label, .tiles label):has(:checked)::after,
+.behind label:has(:checked) > span::after {
+  box-shadow: inset 0 0 0 2px var(--fill), inset 0 0 0 3px var(--on-fill);
+}
+
+.swatches .own {
+  display: grid;
+  place-items: center;
+  color: var(--second);
+}
+
+.swatches .own.used {
+  color: transparent;
+}
+
+.swatches .own input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+:is(.tiles, .looks) .away {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: none;
+  width: 20px;
+  height: 20px;
+  aspect-ratio: auto;
+  border-radius: 4px;
+  background: #000c;
+  color: #fff;
+}
+
+:is(.tiles, .looks) .away svg {
+  width: 12px;
+  height: 12px;
+}
+
+:is(.tiles, .looks) label:is(:hover, :focus-within) .away {
+  display: grid;
+}
+
+/* What is behind the person: small pictures that show it */
+
+.behind {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.behind label {
+  border-radius: 6px;
+  color: var(--second);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.behind label > span {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  aspect-ratio: 16 / 10;
+  background: var(--control);
+}
+
+.behind img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.behind label:has(:checked) {
+  color: var(--text);
+}
+
+/* Looks: a small picture of the video each */
+
+.looks label > span {
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+
+.looks label > span > span {
+  position: relative;
+  overflow: hidden;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+}
+
+.looks :is(i, b) {
+  position: absolute;
+  background: var(--screen, linear-gradient(135deg, #f4f4f4, #c9c9c9)) center / cover;
+}
+
+.looks i {
+  border-radius: 2px;
+  box-shadow: 0 1px 4px #0008;
+}
+
+.looks b {
+  background-image: url("../assets/behind/none.webp");
+  background-size: 170%;
+  background-position: 50% 30%;
+  box-shadow: 0 1px 3px #0008;
+}
+
+.looks .called {
+  width: 100%;
+  height: 16px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+
+.looks .called:is(:hover, :focus) {
+  background: var(--control);
+}
+
+/* Shapes: outlines with a word below */
+
+.shapes {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+
+.shapes label {
+  position: relative;
+  display: grid;
+  grid-template-rows: 28px auto;
+  place-items: center;
+  padding: 4px 0 6px;
+  border-radius: 6px;
+  background: var(--control);
+  color: var(--second);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.shapes label:hover {
+  background: var(--hover);
+}
+
+.shapes label:has(:checked) {
+  background: var(--chosen);
+  color: var(--text);
+}
+
+.shapes i {
+  width: calc(var(--w) * 1px);
+  height: calc(var(--h) * 1px);
+  border: 1.5px solid currentColor;
+  border-radius: calc(var(--r, 2) * 1px);
+}
+
+/* Nine places */
+
+.places {
+  display: grid;
+  grid-template-columns: repeat(3, 32px);
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--control);
+}
+
+.places button {
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border-radius: 4px;
+  background: none;
+}
+
+.places button::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--quiet);
+}
+
+.places button:hover {
+  background: var(--hover);
+}
+
+.places button[aria-pressed="true"]::before {
+  width: 16px;
+  height: 12px;
+  background: var(--fill);
+}
+
+/* How loud it is: --level from 0 to 1 */
+
+.meter {
+  --level: 0;
+  height: 8px;
+  background: linear-gradient(to right, var(--good) calc(var(--level) * 100%), var(--chosen) 0);
+  mask: repeating-linear-gradient(to right, #000 0 4px, #0000 4px 6px);
+}
+
+.row > .meter {
+  grid-column: 2 / -1;
+}
+
+.meter.small {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 16px;
+  background: none;
+  mask: none;
+}
+
+.meter.small i {
+  width: 2px;
+  height: calc(3px + var(--level) * var(--tall) * 1px);
+  border-radius: 1px;
+  background: currentColor;
+}
+
+/* The button that starts a recording: the shutter of the logo on white */
+
+.record {
+  gap: 10px;
+  height: 44px;
+  padding: 0 20px 0 8px;
+  border-radius: 22px;
+  font-size: 15px;
+}
+
+.record,
+.record:hover {
+  background: var(--fill);
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
+.record:hover {
+  background: color-mix(in srgb, var(--fill), var(--on-fill) 8%);
+}
+
+.record:active {
+  background: color-mix(in srgb, var(--fill), var(--on-fill) 18%);
+}
+
+.record:disabled {
+  background: var(--control);
+  color: var(--third);
+}
+
+.record > span {
+  position: relative;
+  width: 30px;
+  height: 30px;
+}
+
+.record img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.record:disabled img {
+  opacity: 0.35;
+}
+
+.record img + img {
+  transition: scale var(--quick) var(--enter);
+}
+
+.record:active img + img {
+  scale: 0.92;
+}
+
+/* A question before something is lost */
+
+dialog {
+  width: 360px;
+  margin: auto;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--float);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+dialog::backdrop {
+  background: #0009;
+}
+
+dialog p {
+  margin: 8px 0 24px;
+  color: var(--second);
+}
+
+.pair {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+dialog button {
+  background: var(--above);
+}
+
+dialog button:hover {
+  background: color-mix(in srgb, var(--above), var(--text) 10%);
+}
+
+/* What cannot be taken back. Cancel has the focus. */
+dialog button.bad {
+  background: var(--rec);
+  color: #fff;
+  font-weight: 600;
+}
+
+dialog button.bad:hover {
+  background: color-mix(in srgb, var(--rec), #000 12%);
+}
+
+/* What scrolls. The scrollbar has its place always, so that nothing moves when it comes. */
+
+.scroll {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--quiet), transparent 40%) transparent;
+  scrollbar-gutter: stable;
+}
+
+/* The settings page has more room: one column, and taller rows with their hints, with a line between them. */
+
+.wide .group {
+  max-width: 720px;
+  padding: 0;
+  border: 0;
+}
+
+/* Not one that the search has hidden. */
+.wide .group:not(.miss) ~ .group:not(.miss) {
+  margin-top: 32px;
+}
+
+.wide .group > .rows {
+  gap: 0;
+}
+
+.wide .row {
+  min-height: 52px;
+  padding: 8px 0;
+  gap: 8px 24px;
+  border-top: 1px solid var(--line);
+}
+
+.wide .pictures {
+  margin: 0;
+}
+
+.wide .row > .name {
+  color: var(--text);
+}
+
+.wide .row small {
+  display: block;
+}
+
+.wide .row.slider {
+  grid-template-columns: minmax(0, 1fr) 220px 56px;
+}
+
+.wide .row.tall {
+  padding: 12px 0 16px;
+}
+
+/* A camera or microphone has a name of its own there, at the left. */
+.wide .row.device {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 8px 0;
+}
+
+.wide .row.device > .name {
+  position: static;
+  clip-path: none;
+  height: auto;
+}
+
+.wide .row .value {
+  width: 56px;
+}
+
+.wide .row select {
+  max-width: 300px;
+}
+
+.wide textarea {
+  height: 200px;
+}
+
+.wide .tiles {
+  grid-template-columns: repeat(auto-fill, 92px);
+}
+
+.wide .behind {
+  grid-template-columns: repeat(auto-fill, 128px);
+}
+
+.wide .shapes {
+  grid-auto-columns: 76px;
+}
+
+/* What does nothing now. Last, because it is stronger than all of the above. */
+
+fieldset:disabled .row > .name,
+.row:disabled > .name {
+  color: var(--quiet);
+}
+
+fieldset:disabled :is(.tiles, .swatches, .behind, .shapes, .places) {
+  opacity: 0.4;
+  pointer-events: none;
+}

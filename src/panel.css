@@ -1,0 +1,106 @@
+/* The frame of the main window: the title bar with the pages, and the line for messages. Controls: kit.css. Each page has its own file. */
+body {
+  --side: 340px; /* the column at the right, on the pages Record and one video */
+  display: grid;
+  grid-template: 48px minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+@media (width < 1080px) {
+  body {
+    --side: 320px;
+  }
+}
+
+/* The system draws its own buttons into this bar, at the right on Windows and at the left on a Mac. Free space moves the window. */
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 8px) 0 max(16px, env(titlebar-area-x, 0px));
+  border-bottom: 1px solid var(--line);
+  -webkit-app-region: drag;
+}
+
+header nav {
+  display: flex;
+  gap: 4px;
+  margin: 0 auto 0 12px;
+}
+
+header button {
+  background: none;
+  color: var(--second);
+}
+
+header button:hover,
+header button[aria-current],
+header button[aria-expanded="true"] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+header nav svg {
+  width: 18px;
+  height: 18px;
+}
+
+body.behind header > :is(b, nav, button) {
+  opacity: 0.6; /* another window is in front */
+}
+
+main {
+  grid-area: 2 / 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The first start fills the window. */
+body[data-view="hello"] header > :is(nav, button) {
+  display: none;
+}
+
+/* Messages. They never cover what is at the bottom of a page: the button Record, or the strip of a video. */
+
+#note {
+  --beside: 0px;
+  position: fixed;
+  z-index: 1;
+  bottom: 24px;
+  left: calc((100vw - var(--beside)) / 2);
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: min(640px, 100vw - var(--beside) - 48px);
+  min-height: 48px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--float);
+  box-shadow: var(--shadow);
+  transition: opacity var(--fade) linear;
+}
+
+body[data-view="record"] #note {
+  bottom: 88px;
+}
+
+body[data-view="video"] #note {
+  bottom: 132px;
+}
+
+body[data-view="video"] #note,
+body[data-view="record"]:not(:has(.folded)) #note {
+  --beside: var(--side);
+}
+
+#note:has(p:empty) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#note-do {
+  background: var(--above);
+}

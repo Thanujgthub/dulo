@@ -1,0 +1,87 @@
+# Installers for Windows and Mac (electron-builder 26).
+appId: app.dulo
+productName: Dulo
+copyright: Copyright © 2026 Dulo contributors
+
+directories:
+  output: dist
+
+# Release files are uploaded by .github/workflows/release.yml, never by electron-builder.
+publish: null
+# No native modules to rebuild.
+npmRebuild: false
+
+files:
+  - src/**/*
+  - assets/**/*
+  - "!assets/{icon,hero}.png" # large pictures, only for making the other pictures
+  - package.json
+  - LICENSE
+  # Dependencies are copied by themselves; these lines only drop what is never loaded.
+  # Pages load dist/bundles/mediabunny.min.mjs, Node loads dist/modules/**.js.
+  # worker.js and dts-misc.js are not imported today; they stay so an update cannot break the app.
+  - "!node_modules/@types{,/**/*}" # type declarations only
+  - "!node_modules/mediabunny/src{,/**/*}"
+  - "!node_modules/mediabunny/dist/mediabunny.d.ts"
+  - "!node_modules/mediabunny/dist/bundles/!(mediabunny.min.mjs)"
+  - "!node_modules/mediabunny/dist/modules/**/*.{ts,map,tsbuildinfo}"
+  - "!node_modules/perfect-freehand/dist/{cjs,types}{,/**/*}"
+  - "!node_modules/perfect-freehand/dist/esm/*.map"
+  - "!node_modules/@mediapipe/tasks-vision/*.{cjs,map,d.ts}"
+  - "!node_modules/@mediapipe/tasks-vision/wasm/!(vision_wasm_module_internal.*)"
+  - "!node_modules/koffi/{doc,lib,vendor}{,/**/*}" # it comes compiled, in node_modules/@koromix
+  - "!node_modules/koffi/**/*.{cc,hh,inc,S,asm,def,d.ts}"
+  - "!node_modules/koffi/{cnoke.cjs,CHANGELOG.md}"
+  - "!node_modules/koffi/src/koffi/CMakeLists.txt"
+  - "!node_modules/@koromix/**/*.lib"
+
+# The app's own text is English only. Chromium falls back to en-US on other systems.
+electronLanguages:
+  - en-US
+
+# https://www.electronjs.org/docs/latest/tutorial/fuses
+# electron-builder flips these before it signs.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+
+win:
+  icon: assets/icon.ico
+  target:
+    - target: nsis
+      arch: x64
+
+nsis:
+  artifactName: Dulo-Setup.${ext} # always the same: README.md and site/index.html link to the newest one
+  oneClick: false
+  perMachine: false
+  # Never ask for administrator rights: "all users" is greyed out, "only me" is preselected.
+  allowElevation: false
+  packElevateHelper: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  runAfterFinish: false
+
+mac:
+  icon: build/icon.png
+  category: public.app-category.video
+  artifactName: Dulo-${arch}.${ext}
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+  minimumSystemVersion: "13.0"
+  # No Apple developer account: ad hoc signature, no notarization.
+  identity: "-"
+  notarize: false
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSCameraUsageDescription: Dulo uses the camera to show your face in your recordings.
+    NSMicrophoneUsageDescription: Dulo uses the microphone to record your voice.
+    NSAudioCaptureUsageDescription: Dulo records the sound your computer plays so it can be heard in your videos, and keeps it out of your microphone.

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy · Dulo</title>
+  <meta name="description" content="Dulo is a free screen recorder. What it stores, and what it does with your Google Drive.">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17171a" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="logo.png">
+  <style>
+    :root { color-scheme: light dark; --bg: #fff; --text: #18181b; --soft: #5f5f6a; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #17171a; --text: #f4f4f5; --soft: #a6a6b0; } }
+    body { max-width: 640px; margin: 0 auto; padding: 24px 20px 48px; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+    h1 { font-size: 32px; font-weight: 650; line-height: 1.2; letter-spacing: -0.025em; }
+    h2 { margin-top: 32px; font-size: 20px; font-weight: 650; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+    footer { margin-top: 40px; color: var(--soft); font-size: 15px; }
+    footer a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Dulo and your privacy</h1>
+    <p>Dulo is a free, open-source screen recorder for Windows and Mac. It records your screen, your face and your voice, so you can explain something to a friend. It can put a video on your own Google Drive and give you a link to it. The <a href="https://github.com/Thanujgthub/dulo">source code</a> is public.</p>
+    <p>There is no Dulo server and no Dulo account. Dulo has no tracking and no ads. Nothing is sent to the people who make Dulo.</p>
+
+    <h2>What stays on your computer</h2>
+    <p>Your recordings and your settings stay on your computer. If you sign in with Google or connect your own bucket, your sign-in or the keys of the bucket are stored there too, encrypted.</p>
+    <p>Dulo looks for your face in the camera picture to follow you, and can blur the room behind you. Both happen on your computer. No picture is sent anywhere for that.</p>
+    <p>While you record, Dulo notices where you click and that you type, so that it can zoom in there. It never learns what you type, and it stores none of this.</p>
+
+    <h2>Google Drive</h2>
+    <p>Dulo talks to Google only after you press “Sign in with Google”. It asks for one permission (<code>drive.file</code>): it can see and change only the files and folders it made itself, not the rest of your Drive.</p>
+    <ul>
+      <li>It makes a folder called Dulo. A video goes there when you create a link for it. If you switch on <strong>Have the link ready sooner</strong>, Dulo puts each new video there right after you stop. Until you create a link only you can see it, and if you go on without one, Dulo deletes it from your Drive again.</li>
+      <li>When you create a link, Dulo lets anyone who has it watch and download that video, without signing in. They can also see the name of the file, and Google may show them your name and email address as its owner.</li>
+      <li>It deletes the video from your Drive after 1 hour, 24 hours or 7 days, as you choose. If your computer is off then, Dulo does this at login or the next time it starts. Until then, somebody who has the link can still open the video on Google’s own page. With “Never”, the video stays until you delete the link. You can extend or delete each link at any time.</li>
+      <li>If you sign out or remove Dulo, Dulo’s player still stops on time, but Dulo can no longer delete the videos. Close your links first, or delete the videos in your Drive. Sign out before you remove Dulo.</li>
+    </ul>
+    <p>Dulo shows your Google account name, email, picture and available storage when Drive supplies them. These details stay in Dulo’s memory while it runs.</p>
+    <p>Your videos and your sign-in go only between your computer and Google. They are not sold, shared or used for anything else. Dulo's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+    <p>You can end Dulo's access with <strong>Sign out</strong> in Dulo, behind the button with your account, or in your <a href="https://myaccount.google.com/connections">Google Account</a>.</p>
+
+    <h2>Cloudflare R2 or S3 (optional)</h2>
+    <p>Instead of Google Drive, you can connect your own Cloudflare R2 or S3-compatible bucket in Dulo. Your credentials are stored encrypted on your computer, and videos go straight between your computer, your bucket and your viewer's browser. Presigned links expire on the server even while your computer is off, and Dulo still has no server.</p>
+
+    <h2>The page where a video is watched</h2>
+    <p>The page is hosted by GitHub and the video comes straight from Google (or from your own bucket, if you connected one). So GitHub and Google (or your storage provider) learn what any website learns, such as the visitor's internet address, under their own privacy policies. The page adds no cookies and no tracking. Dulo checks whether the player is online without sending your account details or video. If it is unavailable, Dulo shares the Google Drive video page, which may set Google’s cookies.</p>
+
+    <h2>Questions</h2>
+    <p>Ask on the <a href="https://github.com/Thanujgthub/dulo/issues">project's issue page</a>. It is public, so do not write anything private there.</p>
+  </main>
+  <footer><a href="./"><img src="logo.png" alt="" width="20" height="20">Dulo</a></footer>
+</body>
+</html>

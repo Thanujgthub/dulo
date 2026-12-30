@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- The sha256 belongs to the one script at the end of this page. Change the script and the browser console tells the new one. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pM/1+NLwLg4x6cM41bbiCSewwUToC/XO5oeglQKKSo8='; style-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dulo, a free screen recorder for Windows and Mac</title>
+  <meta name="description" content="Record your screen, your face and your voice, draw on the screen, and send a link that closes by itself. Free, open source, no time limit, no sign-up.">
+  <meta name="theme-color" content="#0a1230">
+  <link rel="canonical" href="https://thanujgthub.github.io/dulo/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Dulo">
+  <meta property="og:url" content="https://thanujgthub.github.io/dulo/">
+  <meta property="og:title" content="Dulo, a free screen recorder for Windows and Mac">
+  <meta property="og:description" content="Record your screen, your face and your voice, draw on the screen, and send a link that closes by itself.">
+  <meta property="og:image" content="https://thanujgthub.github.io/dulo/home.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Dulo logo: a metal D that holds a camera lens, on a blue tile">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="logo.png">
+  <link rel="stylesheet" href="home.css">
+</head>
+<body>
+  <header class="night">
+    <nav aria-label="Page">
+      <a class="name" href="./"><img src="logo.png" alt="" width="30" height="30">Dulo</a>
+      <a href="#first-start">First start</a>
+      <a href="https://github.com/Thanujgthub/dulo">Source code</a>
+    </nav>
+    <div class="say">
+      <h1><span>Record</span> <span>your screen.</span> <span>Send a link.</span></h1>
+      <p>Dulo is a free screen recorder for Windows and Mac, made for explaining something to a friend.</p>
+      <div class="get">
+        <a href="https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-Setup.exe">Download for Windows</a>
+        <a href="#mac">Download for Mac</a>
+      </div>
+      <p class="note">The first start <a href="#first-start">needs extra clicks</a>.</p>
+    </div>
+    <img class="logo" src="pictures/hero.webp" width="815" height="845" fetchpriority="high" alt="The Dulo logo: a metal D that holds a camera lens, on a blue tile">
+  </header>
+
+  <main>
+    <section id="film">
+      <div class="head">
+        <h2>See it in one minute.</h2>
+        <p>From the red button to the link that closes by itself.</p>
+      </div>
+      <video class="screen" src="film.mp4" poster="pictures/film.webp" width="1920" height="1080" controls playsinline preload="none" aria-label="A short film that shows how Dulo works"></video>
+    </section>
+
+    <section>
+      <div class="head">
+        <h2>You are in the picture, and it holds still.</h2>
+        <p>Dulo finds your face before it shows you, then holds steady while you talk and follows softly when you move. Switch behind you between normal, adjustable blur, rooms, wallpapers, solid colours or your own picture, and adjust framing, light, contrast, warmth, shape, ring and shadow — all on your computer.</p>
+      </div>
+      <div class="follow">
+        <figure>
+          <img src="pictures/follow-camera.webp" width="1308" height="735" loading="lazy" alt="The whole picture of a camera: a room with a lamp, books and a man far on the right. A circle marks his face. The rest is dark.">
+          <figcaption>What your camera sees</figcaption>
+        </figure>
+        <figure>
+          <img src="pictures/follow-friend.webp" width="799" height="799" loading="lazy" alt="The round picture in the video. The man's face is in the middle.">
+          <figcaption>What your friend sees</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <div class="head">
+        <h2>Draw on the screen while you talk.</h2>
+        <p>Record the whole screen and use a pen, a marker, arrows and boxes. Your face is in a circle in the corner, and one key lets it fill the picture. Pause, mute yourself or hide your face at any time. If a start goes wrong, one click starts over.</p>
+      </div>
+      <picture>
+        <source media="(max-width: 600px)" srcset="pictures/recording-small.webp" width="1080" height="1484">
+        <img class="screen" src="pictures/recording.webp" width="1920" height="1200" loading="lazy" alt="A recording in progress. The screen shows a map and the costs of a weekend trip. One number has a pink circle around it and an arrow that points to it. The speaker is in a circle in the corner. Below is the Dulo bar with drawing tools, colours, the time, buttons for the microphone and the face, pause and stop.">
+      </picture>
+    </section>
+
+    <section class="start">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="pictures/start-dark.webp">
+        <img class="window" src="pictures/start-light.webp" width="760" height="1208" loading="lazy" alt="The start window of Dulo: a preview of the screen with your face in it, the choice of whole screen or one window, tiles for the camera, the microphone, the computer sound and smart zoom, and a round red Record button.">
+      </picture>
+      <div>
+        <h2>Full studio window. Floating bar when you need room.</h2>
+        <ul>
+          <li><h3>Whole screen, window, area, or just you</h3><p>See a live preview of your video with all settings beside it before you start. Save your favourite setups as Looks.</p></li>
+          <li><h3>Your face, your voice, the computer sound</h3><p>Switch camera backgrounds, shapes, microphone noise cleanup and auto-level in one click. A meter shows how loud you are.</p></li>
+          <li><h3>Trim and rename right inside Dulo</h3><p>Rename any recording or cut its start and end without leaving the app.</p></li>
+          <li><h3>Smart zoom</h3><p>Click twice or type and the video moves closer, so your friend can read small text. A moment later the whole screen is back.</p></li>
+          <li><h3>Start from the keyboard</h3><p><kbd>Alt+Shift+V</kbd> starts and stops a video from any app. On a Mac it is <kbd>Option+Shift+V</kbd>. Every shortcut can be changed in Settings.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="link">
+      <div class="words">
+        <h2>Then send the link.</h2>
+        <p>Press Stop and your video comes up at the side. Pick <b>1 hour</b>, <b>24 hours</b>, <b>7 days</b> or <b>never</b> and click <b>Create link</b>. The link is copied at once.</p>
+        <p>Click <b>Sign in with Google</b> once. Dulo creates a folder named Dulo in your Google Drive automatically, and only videos you make a link for leave your computer by default. Under <b>Videos</b> you find every video with its link, and can change the time or close the link early. When the time is over, the link closes and Dulo deletes the video from your Drive. If you close Dulo early, it waits near the clock, and if your computer is off at that moment, it checks at login or its next start.</p>
+        <p>You do not need Google Drive to record. Every video is also a normal MP4 file on your computer.</p>
+      </div>
+      <figure>
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="pictures/saved-dark.webp">
+          <img class="window" src="pictures/saved-light.webp" width="760" height="1208" loading="lazy" alt="The Saved window of Dulo with the finished video, the words Link copied, the link with a Copy button, and buttons to change the time and to close the link.">
+        </picture>
+        <figcaption><strong>You pick the time</strong> and paste the link in any chat or email.</figcaption>
+      </figure>
+      <figure>
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="pictures/friend-dark.webp">
+          <img class="phone" src="pictures/friend-light.webp" width="720" height="1320" loading="lazy" alt="The page your friend sees on a phone: A video for you, with a large play button and a Download button.">
+        </picture>
+        <figcaption><strong>Your friend presses play</strong> in any browser, without signing in.</figcaption>
+      </figure>
+    </section>
+
+    <section class="free night">
+      <h2>Free means free.</h2>
+      <ul class="nots">
+        <li>No time limit</li>
+        <li>No watermark</li>
+        <li>No sign-up</li>
+        <li>No ads, no tracking</li>
+      </ul>
+      <div class="why">
+        <div><h3>Why it exists</h3><p>Many screen recorders ask for money every month. Showing something to a friend should not cost anything.</p></div>
+        <div><h3>Your videos stay yours</h3><p>They are on your computer and, if you make a link, on your own Google Drive. Dulo has no server, so we never get them. <a href="privacy.html">Read about privacy</a></p></div>
+        <div><h3>Open source</h3><p>Anyone can read the code, change it and share it. <a href="https://github.com/Thanujgthub/dulo">See the code</a></p></div>
+      </div>
+    </section>
+
+    <section class="first" id="first-start">
+      <div class="head">
+        <h2>The first start needs extra clicks.</h2>
+        <p>Windows and Mac warn you about apps that are not signed. A signature from Microsoft or Apple costs money, and Dulo is free, so it has none. You do this once for each version.</p>
+      </div>
+      <div class="two">
+        <div>
+          <h3>Windows</h3>
+          <ol>
+            <li><a href="https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-Setup.exe">Download Dulo</a> and open the file.</li>
+            <li>Windows says “Windows protected your PC”. Click <b>More info</b>.</li>
+            <li>Click <b>Run anyway</b>.</li>
+          </ol>
+        </div>
+        <div id="mac">
+          <h3>Mac</h3>
+          <ol>
+            <li>Download Dulo for <a href="https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-arm64.dmg">an Apple chip</a> (M1 or later) or for <a href="https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-x64.dmg">an Intel chip</a>. <b>About This Mac</b> in the Apple menu says which one you have.</li>
+            <li>Open the file and move Dulo to Applications.</li>
+            <li>Open Dulo. Your Mac refuses at first: click <b>Done</b>, not Move to Trash.</li>
+            <li>Go to <b>System Settings</b>, then <b>Privacy &amp; Security</b>.</li>
+            <li>Scroll down and click <b>Open Anyway</b> (the button stays there for about an hour), click <b>Open Anyway</b> once more, and enter your password.</li>
+          </ol>
+          <p>The Mac version is new and has not been tried on a real Mac yet. If something does not work, please <a href="https://github.com/Thanujgthub/dulo/issues">tell us</a>.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="get">
+      <a href="https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-Setup.exe">Download for Windows</a>
+      <a href="#mac">Download for Mac</a>
+    </div>
+    <ul>
+      <li><a href="https://github.com/Thanujgthub/dulo">Source code</a></li>
+      <li><a href="privacy.html">Privacy</a></li>
+      <li><a href="https://github.com/Thanujgthub/dulo/blob/HEAD/LICENSE">MIT licence</a></li>
+    </ul>
+  </footer>
+
+  <!-- On a Mac, the Mac button comes first. -->
+  <script>if (/^Mac/.test(navigator.platform)) for (const pair of document.querySelectorAll('.get')) pair.append(pair.firstElementChild)</script>
+</body>
+</html>

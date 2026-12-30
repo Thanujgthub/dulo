@@ -1,0 +1,82 @@
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  user-select: none;
+  cursor: crosshair;
+  color: white;
+  font: 13px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+#selection {
+  position: absolute;
+  cursor: move;
+  outline: 2px solid white;
+  box-shadow: 0 0 0 150vmax rgb(0 0 0 / 56%);
+}
+
+#selection i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  translate: -50% -50%;
+  background: white;
+  border: 1px solid black;
+}
+
+#actions, p {
+  position: absolute;
+  margin: 0;
+  padding: 8px 12px;
+  background: black;
+  border-radius: 6px;
+}
+
+p {
+  left: 50%;
+  top: 16px;
+  translate: -50% 0;
+  pointer-events: none;
+  text-align: center;
+}
+
+#actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: default;
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  padding: 6px 12px;
+  color: black;
+  background: white;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  font-weight: 600;
+}
+
+button:hover {
+  background: #e4e4e4;
+}
+
+button:active {
+  background: #cbcbcb;
+}
+
+button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.outline #selection {
+  box-shadow: none;
+  outline: 1px solid white;
+  outline-offset: 3px;
+}
+
+.outline :is(#actions, p) {
+  display: none;
+}

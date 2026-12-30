@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <!-- V8 compiles JavaScript at run time. -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <!-- An ad hoc signature has no Team ID, so library validation would stop Electron's frameworks from loading. -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+    <!-- Screen and computer sound need no entitlement: macOS asks the user. -->
+    <key>com.apple.security.device.camera</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+  </dict>
+</plist>

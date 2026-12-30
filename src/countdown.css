@@ -1,0 +1,120 @@
+/* Over whatever is on the screen, so it looks the same in light and dark mode. */
+:root {
+  --out: cubic-bezier(0, 0, 0, 1);
+  --smaller: 0.9;
+  --larger: 1.1;
+}
+
+html {
+  overflow: hidden;
+}
+
+body {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+  margin: 0;
+  padding-top: 40px; /* the disc sits in the middle of the 240 px window */
+  color: #fff;
+  font: 13px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+}
+
+#disc,
+#now {
+  background: #101010e6;
+}
+
+#disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #0000003d, 0 14px 28px #00000047;
+  animation: arrive 180ms var(--out);
+}
+
+/* The border, without taking room from the ring. */
+#disc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #ffffff1f;
+  border-radius: 50%;
+}
+
+svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg; /* empties from the top */
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+}
+
+#ring {
+  stroke-dasharray: 1;
+}
+
+#ring.run {
+  animation: empty 1s linear forwards;
+}
+
+span {
+  display: block;
+  font: 600 88px/1 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  animation: arrive 240ms var(--out) backwards, leave 144ms 856ms var(--out) forwards;
+}
+
+#now {
+  padding: 4px 12px;
+  border: 1px solid #ffffff1f;
+  border-radius: 20px;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+#now:focus-visible {
+  outline: 2px solid #f5f5f5;
+  outline-offset: 2px;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: var(--smaller);
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    scale: var(--larger);
+  }
+}
+
+@keyframes empty {
+  to { stroke-dashoffset: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --smaller: 1;
+    --larger: 1;
+  }
+
+  #ring.run {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  #disc::after {
+    border-color: CanvasText;
+  }
+}

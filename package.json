@@ -1,0 +1,30 @@
+{
+  "name": "dulo",
+  "productName": "Dulo",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Free, open-source screen recorder for explaining things to friends.",
+  "author": "Dulo contributors",
+  "homepage": "https://thanujgthub.github.io/dulo/",
+  "repository": "github:Thanujgthub/dulo",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --experimental-test-module-mocks --test",
+    "build": "electron-builder",
+    "icons": "node tools/icons.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.35",
+    "koffi": "3.5.1",
+    "mediabunny": "^1.66.8",
+    "perfect-freehand": "^1.2.3"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.1"
+  }
+}

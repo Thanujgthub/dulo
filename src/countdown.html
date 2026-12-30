@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+    <title>Countdown</title>
+    <link rel="stylesheet" href="countdown.css">
+    <script type="module" src="countdown.js"></script>
+  </head>
+  <body>
+    <div id="disc">
+      <!-- r 76 in a box of 160; pathLength lets the dashes count in whole rings -->
+      <svg viewBox="0 0 160 160" aria-hidden="true"><circle id="ring" cx="80" cy="80" r="76" pathLength="1"/></svg>
+      <div role="timer" aria-live="assertive" aria-atomic="true"></div>
+    </div>
+    <button id="now">Click to start now · Esc to cancel</button>
+  </body>
+</html>

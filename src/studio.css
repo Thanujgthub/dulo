@@ -1,0 +1,341 @@
+/* The page Record: the bar with what is recorded, the preview, a line of facts, what goes in, and the settings at the right. */
+[data-in="record"] {
+  display: grid;
+  grid-template: 56px minmax(0, 1fr) 32px 72px / minmax(0, 1fr) var(--side);
+}
+
+[data-in="record"].folded {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-in="record"].folded > aside {
+  display: none;
+}
+
+/* What is recorded */
+
+.above {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 24px;
+}
+
+.above > .row {
+  flex: none;
+  margin-right: auto;
+}
+
+.above .segment {
+  grid-auto-columns: auto;
+  height: 32px;
+}
+
+.above .segment label {
+  padding: 0 12px 0 10px;
+  gap: 8px;
+}
+
+.chooser {
+  flex: 0 1 auto;
+  min-width: 80px;
+  max-width: 260px;
+}
+
+.chooser span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chooser img {
+  width: 16px;
+  height: 16px;
+}
+
+.chooser svg {
+  width: 12px;
+  height: 12px;
+  color: var(--third);
+}
+
+.choices {
+  width: 560px;
+  max-width: calc(100vw - 48px);
+  max-height: 440px;
+  padding: 12px;
+  scrollbar-gutter: auto;
+}
+
+.sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+.sources label {
+  position: relative;
+  display: grid;
+  grid-template: auto 20px / auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.sources label:hover {
+  background: var(--hover);
+}
+
+.sources label:has(:checked) {
+  background: var(--above);
+}
+
+.sources input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  outline: none;
+}
+
+.sources img {
+  grid-column: 1 / -1;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 4px;
+  background: #000;
+  object-fit: contain;
+}
+
+.sources .sign {
+  grid-column: 1;
+  width: 16px;
+  height: 16px;
+  border-radius: 0;
+  background: none;
+}
+
+.sources span {
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sources .sign[hidden] + span {
+  grid-column: 1 / -1;
+}
+
+/* The preview */
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  margin: 0 24px;
+}
+
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 6px;
+}
+
+.over {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+/* It says what it waits for only when that takes a moment. */
+.over.late > div {
+  animation: late 0s 400ms backwards;
+}
+
+@keyframes late {
+  from {
+    visibility: hidden;
+  }
+}
+
+.over > div:first-child {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  max-width: 340px;
+  text-align: center;
+}
+
+.which {
+  grid-template-rows: auto minmax(0, 1fr);
+  place-items: start stretch;
+  gap: 16px;
+  padding: 24px;
+  overflow: hidden auto;
+}
+
+.which > .sources {
+  display: grid;
+  max-width: none;
+  text-align: left;
+}
+
+.facts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  margin: 0 24px;
+  color: var(--third);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* What goes in, and the one large button */
+
+[data-in="record"] > footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 24px;
+  border-top: 1px solid var(--line);
+}
+
+.split {
+  display: flex;
+  border-radius: 8px;
+  background: var(--control);
+}
+
+.split > button {
+  height: 40px;
+  background: none;
+  color: var(--second);
+}
+
+.split > button:hover {
+  background: var(--hover);
+}
+
+.split > button:first-child {
+  gap: 10px;
+  padding: 0 4px 0 12px;
+  border-radius: 8px 0 0 8px;
+}
+
+.split > button:first-child > svg {
+  width: 20px;
+  height: 20px;
+}
+
+.split > button[aria-pressed="true"] {
+  background: none;
+  color: var(--text);
+}
+
+.split > button[aria-pressed="true"]:hover {
+  background: var(--hover);
+}
+
+.split > button[aria-pressed="true"] > svg + svg,
+.split > button[aria-pressed="false"] > svg:first-child {
+  display: none;
+}
+
+.split.trouble > button:first-child {
+  color: var(--bad);
+}
+
+.split > button.icon {
+  width: 32px;
+  border-radius: 0 8px 8px 0;
+}
+
+.split > button.icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+footer .keys {
+  margin-left: auto;
+}
+
+footer .keys[hidden] + button {
+  margin-left: auto;
+}
+
+/* The settings */
+
+[data-in="record"] > aside {
+  grid-area: 1 / 2 / -1 / 3;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+/* The scrollbar of Windows takes 10 of the 16 at the right. */
+[data-system="windows"] [data-in="record"] .group {
+  padding-right: 6px;
+}
+
+.tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tabs button {
+  flex-direction: column;
+  gap: 4px;
+  height: 52px;
+  padding: 0;
+  background: none;
+  color: var(--second);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.tabs button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tabs button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--control);
+  color: var(--text);
+}
+
+/* Not enough room for everything: first the keys go, then the words of the kinds. */
+@media (width < 1160px) {
+  footer .keys {
+    display: none;
+  }
+
+  footer .keys + button {
+    margin-left: auto;
+  }
+}
+
+@media (width < 1080px) {
+  .above .segment label > svg {
+    display: none;
+  }
+}

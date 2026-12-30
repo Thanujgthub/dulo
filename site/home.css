@@ -1,0 +1,525 @@
+:root {
+  color-scheme: light dark;
+  --accent: #1d4ed8;
+  --on-accent: #fff;
+  --bg: #fff;
+  --well: #f0f2f7;
+  --line: #dcdce1;
+  --edge: #85858f;
+  --text: #18181b;
+  --soft: #5f5f6a;
+  --side: clamp(20px, 5vw, 72px);
+  --wide: 1320px;
+  --gap: clamp(88px, 11vw, 168px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #86a8ff;
+    --on-accent: #0a1230;
+    --bg: #17171a;
+    --well: #202126;
+    --line: #3a3a42;
+    --edge: #777783;
+    --text: #f4f4f5;
+    --soft: #a6a6b0;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 18px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2 {
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(32px, 4.4vw, 60px);
+  line-height: 1.08;
+}
+
+h3 {
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* The same margins everywhere, colour from edge to edge. */
+header,
+section,
+footer {
+  padding-inline: max(var(--side), (100vw - var(--wide)) / 2);
+}
+
+section {
+  padding-block: var(--gap) 0;
+}
+
+/* The logo stands in this light, on the picture that chat apps show too. */
+.night {
+  --accent: #86a8ff;
+  --on-accent: #0a1230;
+  --edge: #7c8dc0;
+  --text: #fff;
+  --soft: #b9c8f5;
+  background: radial-gradient(90% 110% at 76% 38%, #1b3482 0%, #122353 42%, #0a1230 100%) #0a1230;
+  color: var(--text);
+}
+
+/* First screen */
+
+header {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  grid-template-rows: auto 1fr;
+  min-height: min(100svh, 940px, 78vw);
+  padding-block: 20px 48px;
+  overflow: hidden;
+}
+
+nav {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 4px 28px;
+  font-size: 16px;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+nav a:hover {
+  text-decoration: underline;
+}
+
+.name {
+  gap: 10px;
+  margin-right: auto;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.name img {
+  width: 30px;
+}
+
+.say {
+  align-self: center;
+  position: relative;
+}
+
+h1 {
+  font-size: clamp(42px, 6.3vw, 96px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+h1 span {
+  display: block;
+}
+
+.say p {
+  max-width: min(21em, 90%);
+  margin: 32px 0 36px;
+  color: var(--soft);
+  font-size: clamp(19px, 1.7vw, 24px);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.say .note {
+  margin: 18px 0 0;
+  font-size: 16px;
+}
+
+.logo {
+  align-self: center;
+  justify-self: end;
+  width: min(118%, 84svh, 800px);
+  margin-right: calc(var(--side) * -0.4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo {
+    animation: settle 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes settle {
+    from {
+      transform: translateY(24px) scale(0.95);
+    }
+  }
+}
+
+/* The first button is the one for the visitor's computer. */
+.get {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.get a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 24px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.get a:hover {
+  background: color-mix(in oklab, var(--text) 10%, transparent);
+}
+
+.get a:first-child {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.get a:first-child:hover {
+  background: color-mix(in oklab, var(--accent), var(--on-accent) 14%);
+}
+
+/* The recorded screen */
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  align-items: end;
+  gap: 20px 64px;
+  margin-bottom: clamp(32px, 4vw, 56px);
+}
+
+.screen {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: clamp(10px, 1.2vw, 18px);
+}
+
+/* Wide as the camera sees it, round as the friend does. Both pictures are equally high with their captions below. */
+
+.follow {
+  display: grid;
+  grid-template-columns: 1.78fr 1fr;
+  align-items: center;
+  gap: clamp(28px, 5vw, 80px);
+}
+
+.follow figcaption {
+  text-align: center;
+  color: var(--soft);
+}
+
+/* The start window */
+
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px clamp(48px, 9vw, 150px);
+}
+
+/* These float on a real desktop, so they do here. */
+.window {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--line), 0 24px 60px -12px rgb(10 18 48 / 0.28);
+}
+
+.start ul {
+  display: grid;
+  gap: 28px;
+  margin-top: 40px;
+  list-style: none;
+}
+
+.start li p {
+  max-width: 32em;
+}
+
+kbd {
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* The link */
+
+.link {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 0.92fr);
+  gap: 56px clamp(32px, 4.5vw, 72px);
+  margin-top: var(--gap);
+  padding-block: clamp(72px, 8vw, 120px);
+  background: var(--well);
+}
+
+.link .words p {
+  margin-top: 24px;
+}
+
+figcaption {
+  margin-top: 20px;
+}
+
+figcaption strong {
+  display: block;
+  font-weight: 650;
+}
+
+.phone {
+  border: 9px solid #0c0d11;
+  border-radius: 34px;
+  box-shadow: 0 0 0 1px var(--edge), 0 24px 60px -12px rgb(10 18 48 / 0.28);
+}
+
+/* What it costs */
+
+.free {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 56px 64px;
+  padding-block: clamp(80px, 9vw, 140px);
+  background: #0a1230;
+}
+
+.free h2 {
+  grid-column: 1 / -1;
+}
+
+.nots {
+  color: #86a8ff;
+  font-size: clamp(28px, 3.5vw, 48px);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.025em;
+  list-style: none;
+}
+
+.why {
+  display: grid;
+  align-content: start;
+  gap: 32px;
+}
+
+.why h3 {
+  margin-bottom: 4px;
+}
+
+/* First start */
+
+.first .two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 48px 64px;
+}
+
+.first h3 {
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+
+.first ol {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+  padding-left: 1.4em;
+}
+
+.first li {
+  padding-left: 0.3em;
+}
+
+.first .two p {
+  margin-top: 20px;
+}
+
+/* End */
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px 48px;
+  margin-top: var(--gap);
+  padding-block: 40px;
+  background: var(--well);
+}
+
+footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  list-style: none;
+  font-size: 16px;
+}
+
+footer li a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 1000px) {
+  .logo {
+    width: 104%;
+  }
+
+  .head {
+    align-items: start;
+  }
+
+  .link {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .link .words {
+    grid-column: 1 / -1;
+    max-width: 36em;
+  }
+
+  .start {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    gap: 48px;
+  }
+}
+
+@media (max-width: 760px) {
+  header {
+    display: block;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  nav {
+    gap: 4px 20px;
+  }
+
+  .say {
+    margin-top: 36px;
+  }
+
+  .say p {
+    margin: 20px 0 28px;
+  }
+
+  .logo {
+    width: min(108%, 520px);
+    margin: 12px auto -36px;
+  }
+
+  .head,
+  .start,
+  .free,
+  .first .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .start .window {
+    max-width: 400px;
+  }
+
+  .start picture {
+    order: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .get a {
+    flex: 1 0 100%;
+  }
+
+  .link {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .link figure {
+    max-width: 368px;
+  }
+
+  .follow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .follow figure + figure {
+    width: 62%;
+    margin-inline: auto;
+  }
+
+  .phone {
+    max-width: 300px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  * {
+    transition: none !important;
+  }
+}

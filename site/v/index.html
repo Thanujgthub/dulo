@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src https: http://127.0.0.1:*; connect-src https://www.googleapis.com; frame-src https://drive.google.com; base-uri 'none'; form-action 'none'">
+  <!-- Google checks that its key is used from our address, so it has to see the address, but never more than the domain. -->
+  <meta name="referrer" content="strict-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A video for you · Dulo</title>
+  <meta name="description" content="Someone recorded their screen for you. Press play to watch.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#17171a" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Dulo">
+  <meta property="og:url" content="https://thanujgthub.github.io/dulo/v/">
+  <meta property="og:title" content="A video for you">
+  <meta property="og:description" content="Someone recorded their screen for you. Press play to watch.">
+  <!-- ../preview.jpg in full, because chat apps do not follow short addresses. -->
+  <meta property="og:image" content="https://thanujgthub.github.io/dulo/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../logo.png">
+  <link rel="preconnect" href="https://www.googleapis.com">
+  <link rel="stylesheet" href="player.css">
+  <script type="module" src="player.js"></script>
+</head>
+<body data-state="loading">
+  <header id="about" data-in="loading ready playing google">
+    <h1>A video for you</h1>
+    <p id="recorded"></p>
+  </header>
+  <main>
+    <div id="picture" data-in="ready playing google" hidden>
+      <video id="video" playsinline preload="metadata" aria-label="A video for you"></video>
+      <button id="play" data-in="ready" aria-label="Play the video">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8v14.4a.8.8 0 0 0 1.2.7l11.6-7.2a.8.8 0 0 0 0-1.4L9.2 4.1a.8.8 0 0 0-1.2.7Z"/></svg>
+      </button>
+    </div>
+    <div id="notice">
+      <i data-in="loading waiting"></i>
+      <div role="status">
+        <h1 id="title"></h1>
+        <p id="text">Loading…</p>
+      </div>
+      <button id="retry" class="button" data-in="offline gone" hidden>Try again</button>
+      <a class="button" href="../" data-in="broken" hidden>More about Dulo</a>
+    </div>
+    <noscript>This page needs JavaScript to show the video.</noscript>
+  </main>
+  <footer>
+    <p id="until" data-in="loading ready playing google">Works until <time></time></p>
+    <a id="download" class="button" data-in="loading ready playing google">Download</a>
+    <button id="speed" class="button small" type="button" data-in="loading ready playing" aria-label="Playback speed">1×</button>
+    <button id="stamp" class="button small" type="button" data-in="playing" hidden>Copy at 0:00</button>
+    <a id="abuse" target="_blank" rel="noopener noreferrer" data-in="loading ready playing google">Report abuse</a>
+    <a id="made" href="../"><img src="../logo.png" alt="" width="20" height="20">Made with Dulo</a>
+  </footer>
+</body>
+</html>

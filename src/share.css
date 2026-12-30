@@ -1,0 +1,892 @@
+/* The pages Videos and one video, and signing in. Controls: kit.css */
+
+:is([data-in="videos"], [data-in="video"]) > .top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 56px;
+  padding: 0 24px;
+}
+
+.both {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The page Videos */
+
+[data-in="videos"] {
+  display: grid;
+  grid-template: 56px minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.usual,
+.choice {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.usual > small {
+  margin: 4px 8px 0 4px; /* on the line of the large word before it */
+}
+
+.choice > b {
+  margin: 0 8px 0 4px;
+}
+
+.search {
+  position: relative;
+  width: 240px;
+  margin-left: auto;
+}
+
+.search > svg {
+  position: absolute;
+  inset: 8px auto auto 10px;
+  color: var(--third);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  padding: 0 34px;
+}
+
+.search button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+
+.search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.space {
+  position: relative;
+  padding: 8px 24px 32px;
+  scrollbar-gutter: stable;
+}
+
+[data-system="windows"] .space {
+  padding-right: 14px; /* the scrollbar has 10, so the pictures end where the search field ends */
+}
+
+.space > .error {
+  margin-bottom: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(240px, 19vw, 340px), 1fr));
+  gap: 12px 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.grid > li {
+  display: grid;
+  grid-template: auto 20px 16px 16px / minmax(0, 1fr); /* the line of the link has its place, so that nothing moves when it comes */
+  align-content: start;
+  gap: 2px;
+}
+
+.grid > li > :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.grid .link {
+  color: var(--second);
+}
+
+.grid .link.error,
+.rest .error {
+  color: var(--bad);
+}
+
+.picture {
+  position: relative;
+  margin-bottom: 6px;
+}
+
+.frame,
+.wait i {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  aspect-ratio: 16 / 9;
+  background: var(--control);
+}
+
+/* The thin edge, over the picture */
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text), transparent 86%);
+}
+
+.frame:hover::after {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text), transparent 50%);
+}
+
+.frame[aria-pressed="true"]::after {
+  box-shadow: inset 0 0 0 2px var(--fill), inset 0 0 0 3px var(--on-fill);
+}
+
+.frame > :is(canvas, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity var(--fade) linear;
+}
+
+.frame > .there {
+  opacity: 1;
+}
+
+.frame > .whole {
+  object-fit: cover; /* as its small picture */
+}
+
+.length,
+.mark {
+  position: absolute;
+  border-radius: 4px;
+  background: #000c;
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.length {
+  right: 6px;
+  bottom: 6px;
+  padding: 1px 5px;
+}
+
+.length:empty {
+  display: none;
+}
+
+.mark {
+  top: 8px;
+  left: 8px;
+  display: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.frame[aria-pressed] .mark {
+  display: grid;
+}
+
+.frame[aria-pressed="false"] .mark {
+  box-shadow: inset 0 0 0 1.5px #fff;
+  color: transparent;
+}
+
+.frame[aria-pressed="true"] .mark {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+
+.quick {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+}
+
+.picture:is(:hover, :focus-within) > .quick,
+.quick:has([aria-expanded="true"]) {
+  opacity: 1;
+}
+
+.quick > button.icon {
+  background: #000c;
+  color: #fff;
+}
+
+.quick > button.icon:is(:hover, [aria-expanded="true"]) {
+  background: #333;
+}
+
+.quick > .has > svg:first-child,
+.quick > :not(.has) > svg + svg {
+  display: none;
+}
+
+.spot {
+  position: fixed;
+  width: 0;
+  height: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.menu {
+  min-width: 184px;
+}
+
+/* Before the videos are known: their places, but not for a moment only. */
+.wait {
+  animation: late 0s 400ms backwards;
+}
+
+.wait i {
+  border-radius: 6px;
+  margin-bottom: 62px;
+}
+
+.nothing {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-height: 60%;
+}
+
+.nothing p {
+  max-width: 420px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.without {
+  max-width: 720px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.without p {
+  color: var(--third);
+}
+
+.rest {
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.rest li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+
+.rest li + li {
+  border-top: 1px solid var(--line);
+}
+
+.rest li > div:first-child {
+  flex: 1;
+  display: grid;
+  min-width: 0;
+}
+
+.rest :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rest b {
+  font-weight: 400;
+  text-align: left;
+}
+
+input.rename {
+  width: 100%;
+  height: 24px;
+  margin: -2px 0;
+  padding: 0 6px;
+  border-radius: 4px;
+  outline-offset: -2px; /* the line below stays free */
+}
+
+/* The page of one video */
+
+[data-in="video"] {
+  display: grid;
+  grid-template: 56px minmax(0, 1fr) auto / minmax(0, 1fr) var(--side);
+}
+
+[data-in="video"] > .top > button:first-child {
+  margin-left: -8px; /* its sign stands on the left edge of the page */
+  padding-left: 8px;
+}
+
+[data-in="video"] h1 {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+
+button.name {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 8px;
+  color: var(--text);
+  font: 600 15px/32px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+button.name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button.name > svg {
+  color: var(--third);
+}
+
+button.name:hover > svg {
+  color: var(--text);
+}
+
+h1 > input.rename {
+  max-width: 480px;
+  height: 32px;
+  margin: 0;
+  padding: 0 8px;
+  font: 600 15px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+.said {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+  color: var(--second);
+  white-space: nowrap;
+}
+
+.said svg {
+  color: var(--good);
+}
+
+.player {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 48px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 24px;
+}
+
+.screen {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+
+.screen video {
+  width: min(100cqw, 100cqh * var(--shape, 1.7778));
+  aspect-ratio: var(--shape, 1.7778);
+  border-radius: 6px;
+  background: var(--control);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin: 0 -8px;
+}
+
+.controls .time {
+  min-width: 112px; /* also for the tenths of a second while it is cut */
+  padding-left: 4px;
+  color: var(--second);
+  white-space: nowrap;
+}
+
+.controls input {
+  flex: 1;
+}
+
+.controls input::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--ground);
+}
+
+.controls input[aria-label="Volume"] {
+  flex: 0 0 72px;
+  margin-right: 8px;
+}
+
+.controls button:nth-of-type(2) {
+  margin-left: 12px;
+}
+
+.controls select {
+  flex: none;
+  width: 68px;
+  margin-right: 4px;
+}
+
+.player:not(.playing) .controls > :first-child > svg + svg,
+.player.playing .controls > :first-child > svg:first-child,
+.controls .icon:not(.off) > svg:first-child + svg,
+.controls .icon.off > svg:first-child {
+  display: none;
+}
+
+.player.playing .controls > :first-child > svg + svg {
+  display: block;
+}
+
+.player:fullscreen {
+  display: block;
+  padding: 0;
+  background: #000;
+}
+
+.player:fullscreen .screen {
+  height: 100%;
+}
+
+.player:fullscreen video {
+  border-radius: 0;
+}
+
+.player:fullscreen .controls {
+  position: absolute;
+  inset: auto 0 0;
+  height: 56px;
+  margin: 0;
+  padding: 0 16px;
+  background: var(--panel);
+  transition: opacity var(--fade) linear;
+}
+
+.player:fullscreen.idle {
+  cursor: none;
+}
+
+.player:fullscreen.idle .controls:not(:focus-within) {
+  opacity: 0;
+}
+
+/* The strip: --from, --to and --now go from 0 to 1. The handles stand outside of what stays, so they never cover it. */
+
+.cutter {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 24px 24px;
+}
+
+.cutter > .line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  color: var(--second);
+}
+
+.cutter .stays {
+  flex: 1;
+}
+
+.strip {
+  --end: 16px;
+  padding: 0 var(--end);
+  border-radius: 6px;
+  background: var(--control);
+}
+
+.track {
+  position: relative;
+  height: 52px;
+  touch-action: none;
+}
+
+.track canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.track i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.track .gone {
+  right: calc((1 - var(--from)) * 100%);
+  left: calc(var(--end) * -1);
+  border-radius: 6px 0 0 6px;
+  background: color-mix(in srgb, var(--ground), transparent 25%);
+}
+
+.track .gone.last {
+  right: calc(var(--end) * -1);
+  left: calc(var(--to) * 100%);
+  border-radius: 0 6px 6px 0;
+}
+
+.track .kept {
+  right: calc((1 - var(--to)) * 100%);
+  left: calc(var(--from) * 100%);
+  border: solid #fff;
+  border-width: 2px 0;
+}
+
+.track .now {
+  left: calc(var(--now) * 100% - 1px);
+  width: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #0009;
+}
+
+.handle {
+  position: absolute;
+  top: 0;
+  left: calc(var(--from) * 100% - var(--end));
+  display: grid;
+  place-items: center;
+  width: var(--end);
+  height: 100%;
+  border-radius: 6px 0 0 6px;
+  background: #fff;
+  cursor: ew-resize;
+}
+
+.handle.last {
+  left: calc(var(--to) * 100%);
+  border-radius: 0 6px 6px 0;
+}
+
+.handle::before {
+  content: "";
+  width: 2px;
+  height: 16px;
+  border-radius: 1px;
+  background: #0009;
+}
+
+.handle::after {
+  content: "";
+  position: absolute;
+  inset: 0 -4px 0 -12px;
+}
+
+.handle.last::after {
+  inset: 0 -12px 0 -4px;
+}
+
+/* The white ends need an edge on a light ground. */
+@media (prefers-color-scheme: light) {
+  .handle,
+  .track .kept {
+    border-color: var(--fill);
+  }
+
+  .handle {
+    background: var(--fill);
+  }
+
+  .handle::before {
+    background: #fff9;
+  }
+}
+
+/* Beside the player: the link, what is known, and what one can do */
+
+[data-in="video"] > aside {
+  grid-area: 1 / 2 / -1 / 3;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+[data-in="video"] > aside > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 16px;
+}
+
+[data-in="video"] > aside > section + section {
+  border-top: 1px solid var(--line);
+}
+
+[data-in="video"] section > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+[data-in="video"] aside p {
+  color: var(--second);
+}
+
+[data-in="video"] aside .soft {
+  color: var(--third);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+[data-in="video"] aside .error {
+  color: var(--bad);
+}
+
+[data-in="video"] aside .main:not(.field *) {
+  flex: 1;
+}
+
+.field {
+  display: flex;
+  gap: 8px;
+}
+
+.field input {
+  flex: 1;
+  text-overflow: ellipsis;
+}
+
+.field button {
+  width: 92px; /* "Copied" is shorter than "Copy link" */
+}
+
+progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 4px;
+}
+
+progress::-webkit-progress-bar {
+  border-radius: 2px;
+  background: var(--track);
+}
+
+progress::-webkit-progress-value {
+  border-radius: 2px;
+  background: var(--text);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+}
+
+dt {
+  color: var(--second);
+}
+
+dd {
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-in="video"] section.acts {
+  gap: 4px;
+  padding: 8px;
+}
+
+section.acts > :is(button, .hold) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--second);
+}
+
+.hold {
+  cursor: grab;
+}
+
+.hold:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Signing in */
+
+.signin,
+.signin > div {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.signin > [hidden] + .error {
+  margin-top: 0;
+}
+
+.signin p {
+  color: var(--second);
+}
+
+.signin .error {
+  color: var(--bad);
+}
+
+.signin b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: text;
+}
+
+
+/* Google's own button, as Google draws it: the white one on black, the black one on white. */
+button.google,
+button.google:is(:hover, :active) {
+  height: 40px;
+  padding: 0;
+  border-radius: 20px;
+  background: none;
+}
+
+.google:hover {
+  filter: brightness(0.92);
+}
+
+.google:active {
+  filter: brightness(0.84);
+}
+
+.google .dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: light) {
+  .google .light {
+    display: none;
+  }
+
+  .google .dark {
+    display: block;
+  }
+
+  .google:is(:hover, :active) {
+    filter: brightness(1.6);
+  }
+}
+
+.signin button.plain {
+  margin-left: -12px;
+}
+
+.signin .both button.plain {
+  margin-left: 0;
+}
+
+.account[popover] {
+  width: 320px;
+  padding: 16px;
+  -webkit-app-region: no-drag;
+}
+
+.account .both > button:first-child {
+  background: var(--above);
+}
+
+#account.icon {
+  border-radius: 50%; /* round, as what is in it */
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.who > div {
+  display: grid;
+  min-width: 0;
+}
+
+.who span {
+  overflow: hidden;
+  color: var(--second);
+  text-overflow: ellipsis;
+  user-select: text;
+}
+
+.who img {
+  border-radius: 50%;
+}
+
+.letter {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--chosen);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+/* Own storage */
+
+.storage,
+.storage form {
+  display: grid;
+  gap: 16px;
+  max-width: 480px;
+}
+
+.storage > p,
+.storage label {
+  color: var(--second);
+}
+
+.storage label {
+  display: grid;
+  gap: 4px;
+}
+
+.storage label input {
+  color: var(--text);
+}
+
+.storage form > button {
+  justify-self: start;
+}
+
+.storage .error:empty {
+  display: none;
+}
+
+.there {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}

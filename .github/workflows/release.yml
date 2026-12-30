@@ -1,0 +1,90 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds the installers and puts them on a draft release.
+# The tag should match "version" in package.json. When the draft looks right, publish it on GitHub:
+# only then do the download links in README.md and on the home page lead to it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+jobs:
+  build:
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win
+            app: dist/win-unpacked/Dulo.exe
+          - os: macos-latest
+            target: --mac
+            app: dist/mac-arm64/Dulo.app/Contents/MacOS/Dulo
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      # npm brings only the part of koffi for the chip it runs on, but the Mac installers are for both sorts.
+      - if: runner.os == 'macOS'
+        run: npm install --no-save --force "@koromix/koffi-darwin-x64@$(npm pkg get dependencies.koffi | tr -d '"')"
+      # Without this file Dulo offers no links. See docs/google-setup.md.
+      - name: Write src/google.json
+        env:
+          GOOGLE_JSON: ${{ secrets.GOOGLE_JSON }}
+        shell: bash
+        run: |
+          if [ -z "$GOOGLE_JSON" ]; then
+            echo "::warning::The repository secret GOOGLE_JSON is not set. This build cannot make links."
+          else
+            node -e '
+              const text = process.env.GOOGLE_JSON.replace(/^\uFEFF/, "")
+              let client
+              try { client = JSON.parse(text).installed } catch {} // the parse error would quote the secret
+              if (!client?.client_id || !client.client_secret) {
+                console.log("::error::GOOGLE_JSON is not the JSON file of a Desktop OAuth client.")
+                process.exit(1)
+              }
+              require("node:fs").writeFileSync("src/google.json", text)
+            '
+          fi
+      # Architectures come from electron-builder.yml.
+      - run: npx electron-builder ${{ matrix.target }} --publish never
+      # What does not start is not released.
+      - run: node --experimental-test-module-mocks --test test/start.test.js
+        env:
+          DULO: ${{ matrix.app }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+          if-no-files-found: error
+
+  # Only this job may write, and it runs no code from the project or its packages.
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: gh run download "$GITHUB_RUN_ID" --dir files
+      - env:
+          NOTES: |
+            - **Windows 10 or 11:** `Dulo-Setup.exe`
+            - **Mac with an Apple chip (M1 or later):** `Dulo-arm64.dmg`
+            - **Mac with an Intel chip:** `Dulo-x64.dmg`
+
+            [What to click at the first start](https://thanujgthub.github.io/dulo/#first-start)
+        run: gh release create "$GITHUB_REF_NAME" files/*/* --draft --verify-tag --title "Dulo $GITHUB_REF_NAME" --generate-notes --notes "$NOTES"

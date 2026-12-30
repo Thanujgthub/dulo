@@ -1,0 +1,312 @@
+/* The floating bar. Its window is transparent and a little larger than the bar, for the shadow. */
+body {
+  background: none;
+  user-select: none;
+}
+
+.bar {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: max-content;
+  translate: -50%;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 56px;
+  padding: 0 8px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 2px 8px #0007;
+  -webkit-app-region: drag;
+}
+
+.controls :is(button, label) {
+  -webkit-app-region: no-drag;
+}
+
+.controls hr {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  border: 0;
+  background: var(--line);
+}
+
+/* A line has nothing to divide when all buttons before it are away. */
+hr:has(+ hr),
+[hidden] + hr:has(+ [hidden]) {
+  display: none;
+}
+
+.controls .icon {
+  width: 36px;
+  height: 36px;
+  color: var(--text);
+}
+
+/* What goes in shows by its sign whether it is on, so these need no ground. */
+:is(#face, #mic, #sound, #voice, #hide)[aria-pressed="true"]:not(:hover) {
+  background: none;
+}
+
+.controls .icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.icon > svg + svg,
+.icon:is(.off, .turned) > svg:first-child {
+  display: none;
+}
+
+.icon:is(.off, .turned) > svg + svg {
+  display: block;
+}
+
+.icon.off,
+.icon.off:hover {
+  color: var(--third);
+}
+
+.icon.bad {
+  color: var(--bad);
+}
+
+.controls .icon:has(.meter) {
+  position: relative;
+  width: auto;
+  padding: 0 8px;
+  gap: 4px;
+}
+
+.icon.off .meter {
+  display: none;
+}
+
+.grip {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 36px;
+  color: var(--quiet);
+}
+
+.grip svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Ready */
+
+.what {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.what:hover {
+  background: var(--hover);
+}
+
+.what:has(select:focus-visible) {
+  outline: 2px solid var(--text);
+}
+
+.what > span:nth-of-type(2) {
+  overflow: hidden;
+  max-width: 180px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.what > svg {
+  width: 12px;
+  height: 12px;
+  color: var(--third);
+}
+
+/* The menu of the system, because one of this page would end where its small window does. */
+.what select {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.bar .record {
+  height: 40px;
+  margin-right: 4px;
+  padding-right: 16px;
+  border-radius: 20px;
+}
+
+.bar .record > span {
+  width: 26px;
+  height: 26px;
+}
+
+/* Recording */
+
+.dot {
+  width: 10px;
+  height: 10px;
+  margin: 0 4px 0 2px;
+  border-radius: 50%;
+  background: var(--rec);
+}
+
+.paused .dot {
+  background: var(--quiet);
+}
+
+#time {
+  min-width: 44px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.paused #time {
+  color: var(--third);
+}
+
+#silent {
+  margin-left: 8px;
+  color: var(--bad);
+}
+
+.stop {
+  height: 40px;
+  margin-left: 4px;
+  padding: 0 16px 0 14px;
+  border-radius: 20px;
+}
+
+.stop,
+.stop:hover {
+  background: var(--fill);
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
+.stop:hover {
+  background: color-mix(in srgb, var(--fill), var(--on-fill) 10%);
+}
+
+.stop i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--rec);
+}
+
+.counting > :not(.grip, #time, .stop) {
+  display: none;
+}
+
+.counting #time {
+  min-width: 96px;
+  margin-left: 4px;
+}
+
+.counting .stop {
+  padding: 0 16px;
+  background: var(--control);
+  color: var(--text);
+}
+
+.counting .stop i {
+  display: none;
+}
+
+/* Drawing */
+
+#tools {
+  height: 48px;
+  padding: 0 6px;
+}
+
+#tools fieldset {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+#tools label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+
+#tools label:hover {
+  background: var(--hover);
+}
+
+#tools label:has(:checked) {
+  background: var(--chosen);
+}
+
+#tools input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  outline: none;
+}
+
+#colours i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--colour);
+}
+
+/* The question, and the end */
+
+#sure {
+  gap: 8px;
+  padding-left: 16px;
+}
+
+#sure b {
+  margin-right: 8px;
+  font-weight: 600;
+}
+
+.controls:has(> .wait) {
+  gap: 12px;
+  padding: 0 20px 0 16px;
+}
+
+.wait {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--quiet);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}

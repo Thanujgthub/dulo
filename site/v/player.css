@@ -1,0 +1,436 @@
+:root {
+  --accent: #1d4ed8;
+  --on-accent: #fff;
+  color-scheme: light dark;
+  --bg: #fff;
+  --well: #ececef;
+  --line: #dcdce1;
+  --edge: #85858f;
+  --text: #18181b;
+  --soft: #5f5f6a;
+  --side: 20px;
+  --words: 600px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent: #86a8ff;
+    --on-accent: #0a1230;
+    --bg: #17171a;
+    --well: #0c0c0e;
+    --line: #3a3a42;
+    --edge: #777783;
+    --text: #f4f4f5;
+    --soft: #a6a6b0;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template: "about" auto "main" minmax(200px, 1fr) "footer" auto / minmax(0, 1fr);
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* The picture: as large as fits, in its own shape. Only this box changes when the shape becomes known. */
+
+main {
+  grid-area: main;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+#picture {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--well);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+@supports (width: 1cqw) {
+  #picture {
+    width: min(100cqw, 100cqh * var(--ratio, 1.7778));
+    height: auto;
+    aspect-ratio: var(--ratio, 1.7778);
+  }
+}
+
+video,
+iframe {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+}
+
+video:fullscreen {
+  background: #000;
+}
+
+#play {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#play svg {
+  --size: clamp(76px, 7vw, 112px);
+  width: var(--size);
+  padding: calc(var(--size) * 0.24);
+  overflow: visible;
+  border: 3px solid var(--on-accent);
+  border-radius: 50%;
+  background: var(--accent);
+  fill: var(--on-accent);
+  transition: scale 0.15s;
+}
+
+#play:hover svg {
+  scale: 1.06;
+}
+
+#play:focus-visible svg {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Words in place of the picture */
+
+#notice {
+  width: 100%;
+  max-width: var(--words);
+  padding: 32px var(--side);
+}
+
+#notice h1 {
+  font-size: clamp(30px, 5vw, 44px);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+#notice h1:empty {
+  display: none;
+}
+
+#notice p {
+  margin-top: 14px;
+  color: var(--soft);
+  font-size: 18px;
+  text-wrap: pretty;
+}
+
+#notice .button {
+  margin-top: 28px;
+}
+
+#notice i {
+  display: block;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 24px;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: turn 1s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+[data-state="loading"] #notice {
+  width: auto;
+  text-align: center;
+}
+
+[data-state="loading"] #notice i {
+  margin: 0 auto;
+}
+
+/* Still there for screen readers */
+[data-state="ready"] #notice,
+[data-state="playing"] #notice,
+[data-state="google"] #notice {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+noscript {
+  padding: var(--side);
+}
+
+/* About the video */
+
+#about {
+  grid-area: about;
+  padding: 24px var(--side) 0;
+}
+
+#about h1 {
+  font-size: 32px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+}
+
+#recorded {
+  min-height: 1.5em;
+  margin-top: 4px;
+  color: var(--soft);
+}
+
+[data-state="google"] #recorded:empty {
+  display: none;
+}
+
+footer {
+  grid-area: footer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px var(--side);
+  color: var(--soft);
+  font-size: 15px;
+}
+
+/* Narrow screens: the last two links always start a new line, so that nothing jumps when a button joins the others. */
+footer::before {
+  content: "";
+  width: 100%;
+  margin-top: -12px;
+  order: 1;
+}
+
+#abuse,
+#made {
+  order: 2;
+}
+
+#until {
+  width: 100%;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#until.never {
+  display: none;
+}
+
+#download:not([href]),
+[data-state="loading"] #speed,
+[data-state="loading"] #abuse {
+  visibility: hidden;
+}
+
+[data-state="google"] #download:not([href]),
+[data-s3] #abuse {
+  display: none;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: var(--well);
+}
+
+.small {
+  justify-content: center;
+  min-width: 68px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+#stamp {
+  min-width: 124px;
+}
+
+#abuse,
+#made {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+
+#made {
+  margin-left: auto;
+}
+
+#abuse:hover,
+#made:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+/* Under the words when there is no picture */
+#until[hidden] ~ #made {
+  width: 100%;
+  max-width: calc(var(--words) - 2 * var(--side));
+  margin: 0 auto;
+}
+
+/* Wide screens: everything in one line below the picture */
+@media (min-width: 800px) and (orientation: landscape) {
+  :root {
+    --side: 24px;
+  }
+
+  body {
+    grid-template: "main main" minmax(200px, 1fr) "about footer" auto / 1fr auto;
+  }
+
+  #about:not([hidden]) ~ main {
+    background: var(--well);
+  }
+
+  #about {
+    align-self: center;
+    padding-block: 0;
+  }
+
+  #about h1 {
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+
+  #recorded {
+    margin: 0;
+    font-size: 15px;
+  }
+
+  footer {
+    justify-content: flex-end;
+    padding-block: 10px;
+  }
+
+  footer::before {
+    display: none;
+  }
+
+  /* The copy button comes in to the left of the other buttons, which stay where they are. */
+  #download,
+  #speed {
+    order: 1;
+  }
+
+  #until {
+    width: auto;
+    margin-right: auto;
+  }
+
+  #made {
+    margin-left: 0;
+  }
+
+  #about[hidden] ~ footer {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Not wide enough for all of it in one line */
+@media (min-width: 800px) and (max-width: 1120px) and (orientation: landscape) {
+  body {
+    grid-template: "main" minmax(200px, 1fr) "about" auto "footer" auto / minmax(0, 1fr);
+  }
+
+  #about {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 10px;
+  }
+}
+
+@media (min-width: 1800px) {
+  :root {
+    --words: 760px;
+  }
+
+  #notice h1 {
+    font-size: 56px;
+  }
+
+  #notice p {
+    font-size: 22px;
+  }
+}
+
+/* A phone held sideways: the picture gets the whole screen, the rest is below it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body:has(#about:not([hidden])) {
+    grid-template: "main" 100vh "about" auto "footer" auto / minmax(0, 1fr);
+    grid-template: "main" 100svh "about" auto "footer" auto / minmax(0, 1fr);
+  }
+
+  #about {
+    padding-top: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
