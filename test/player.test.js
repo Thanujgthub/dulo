@@ -795,7 +795,7 @@ describe('player page', { concurrency: 4, timeout: 240_000 }, () => {
     await page.locator('#volume').fill('40')
     await page.locator('#volume').dispatchEvent('input')
     assert.ok(Math.abs(await page.evaluate(() => document.querySelector('video').volume) - 0.4) < 0.02)
-    assert.equal(await page.evaluate(() => localStorage.getItem('dulo-volume')), '0.4')
+    await page.waitForFunction(() => localStorage.getItem('dulo-volume') === '0.4', null, { timeout: 2000 })
     await page.locator('#mute').click()
     assert.equal(await page.evaluate(() => document.querySelector('video').muted), true)
     await page.locator('#mute').click()
