@@ -331,7 +331,7 @@ footer::before {
 }
 
 /* Wide screens: everything in one line below the picture */
-@media (min-width: 800px) and (orientation: landscape) {
+@media (min-width: 960px) and (orientation: landscape) {
   :root {
     --side: 24px;
   }
@@ -389,7 +389,7 @@ footer::before {
 }
 
 /* Not wide enough for all of it in one line */
-@media (min-width: 800px) and (max-width: 1120px) and (orientation: landscape) {
+@media (min-width: 960px) and (max-width: 1120px) and (orientation: landscape) {
   body {
     grid-template: "main" minmax(200px, 1fr) "about" auto "footer" auto / minmax(0, 1fr);
   }

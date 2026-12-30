@@ -24,13 +24,16 @@ jobs:
           node-version: 24
       - run: npm ci
       # Screen-capture suites need a real desktop session, so runners skip them unless dispatched manually.
-      # Run them locally with "npm test". Every headless test runs here on both Windows (pwsh) and macOS (bash).
+      # Run them locally with "npm test". Browser/Electron headless suites run sequentially afterward so they
+      # do not contend with the Node/WASM suites on 3-core macOS runners.
       - run: >-
           node --experimental-test-module-mocks --test
-          test/budget.test.js test/devices.test.js test/draw.test.js test/drive.test.js
-          test/finalize.test.js test/follow.test.js test/links.test.js test/painter.test.js
-          test/person.test.js test/player.test.js test/s3.test.js test/scene.test.js
-          test/shapes.test.js test/start.test.js test/zoom.test.js
+          test/budget.test.js test/devices.test.js test/drive.test.js test/finalize.test.js
+          test/follow.test.js test/links.test.js test/painter.test.js test/person.test.js
+          test/s3.test.js test/scene.test.js test/shapes.test.js test/zoom.test.js
+      - run: >-
+          node --experimental-test-module-mocks --test --test-concurrency=1
+          test/draw.test.js test/player.test.js test/start.test.js
       # Only with "Run workflow": shows how far recording/UI works on a Mac when nobody has one.
       # A failure can come from the runner, so it does not stop anybody's work.
       - if: github.event_name == 'workflow_dispatch'
