@@ -105,7 +105,7 @@ Choose **Loom** if your team wants hosted comments, transcripts and viewer analy
 
 ## Install
 
-Download the latest release (`v0.3.1`):
+Download the latest release (`v0.3.2`):
 
 - **Windows 10 or 11 (x64):** [`Dulo-Setup.exe`](https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-Setup.exe) — per-user installer, never asks for administrator rights.
 - **Mac with Apple silicon (M1 or later, macOS 13+):** [`Dulo-arm64.dmg`](https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-arm64.dmg)

@@ -141,11 +141,19 @@ const isEmpty = (paper) =>
     return new Uint32Array(ink.getContext('2d').getImageData(0, 0, ink.width, ink.height).data.buffer).every((pixel) => !pixel)
   })
 
-test('the first start asks for Google, camera and microphone, and goes on where it was after a restart', { timeout: 600_000 }, async (t) => {
+test('the first start asks for Google, camera and microphone, shows the home guide, and goes on where it was after a restart', { timeout: 600_000 }, async (t) => {
   const google = await googleFor(t)
   const { app, panel, data, folder } = await start(t, { google, welcome: undefined, face: undefined, mic: undefined })
   const switchOf = (panel, name) => panel.locator('[data-in="hello"]').getByRole('switch', { name, exact: true })
   const headline = (panel, name) => panel.getByRole('heading', { name, exact: true }).waitFor()
+  const guideSteps = [
+    'What to record',
+    'Camera, mic & computer sound',
+    'Looks, zoom & speaker notes',
+    'Countdown & Record',
+    'Floating bar',
+    'Videos & temporary links'
+  ]
   await headline(panel, 'Dulo records your screen, your face and your voice.')
   await button(panel, 'Sign in with Google').waitFor()
   await press(app, 'Alt+Shift+V') // nobody has seen yet what would be recorded
@@ -167,13 +175,30 @@ test('the first start asks for Google, camera and microphone, and goes on where 
   await headline(half.panel, 'This is how you look and sound.')
   for (const name of ['Camera', 'Microphone']) assert.ok(await switchOf(half.panel, name).isChecked(), `${name} is off again`)
   await button(half.panel, 'Start').click()
-  await recordButton(half.panel).waitFor()
-  assert.deepEqual(await readdir(folder).catch(() => []), [])
+  await half.panel.locator('#tour').getByText('1 of 6', { exact: true }).waitFor()
+  await half.panel.locator('#tour').getByRole('heading', { name: guideSteps[0], exact: true }).waitFor()
+  await half.panel.locator('#tour-next').click()
+  await half.panel.locator('#tour').getByRole('heading', { name: guideSteps[1], exact: true }).waitFor()
+  await half.panel.evaluate(() => dulo.save({}))
   await wait(200)
   await close(half.app)
 
+  const tourHalf = await launchAgain(t, data, { google })
+  await recordButton(tourHalf.panel).waitFor()
+  assert.equal((await settingsOf(tourHalf.panel)).welcome, 'tour')
+  for (const title of guideSteps) {
+    await tourHalf.panel.locator('#tour').getByRole('heading', { name: title, exact: true }).waitFor()
+    await tourHalf.panel.locator('#tour-next').click()
+  }
+  await tourHalf.panel.locator('#tour').waitFor({ state: 'hidden' })
+  await until(async () => (await settingsOf(tourHalf.panel)).welcome === 'done', 'the guide is over')
+  assert.deepEqual(await readdir(folder).catch(() => []), [])
+  await wait(200)
+  await close(tourHalf.app)
+
   const next = await launchAgain(t, data, { google })
   await recordButton(next.panel).waitFor()
+  assert.equal(await next.panel.locator('#tour').isVisible(), false)
   assert.equal(await button(next.panel, 'Not now').isVisible(), false)
 
   // "Show it again" changes nothing, unless the person does.
@@ -187,8 +212,16 @@ test('the first start asks for Google, camera and microphone, and goes on where 
   await button(next.panel, 'Not now').click()
   await button(next.panel, 'Start').click()
   await recordButton(next.panel).waitFor()
+  assert.equal(await next.panel.locator('#tour').isVisible(), false)
   assert.deepEqual(await settingsOf(next.panel), before)
   assert.deepEqual(await next.app.evaluate(() => fake.opened), [], 'the browser opened by itself')
+
+  // The Guide button opens the home spotlight guide without altering settings.
+  await button(next.panel, 'Guide').click()
+  await next.panel.locator('#tour').getByText('1 of 6', { exact: true }).waitFor()
+  await next.panel.locator('#tour-close').click()
+  await next.panel.locator('#tour').waitFor({ state: 'hidden' })
+  assert.deepEqual(await settingsOf(next.panel), before)
 
   await again()
   await button(next.panel, 'Sign in with Google').click()
@@ -217,6 +250,9 @@ app.relaunch = () => {}
 
   const next = await launchAgain(t, data, { as: 'mac', stubsExtra: where('granted') })
   await recordButton(next.panel).waitFor()
+  await next.panel.locator('#tour').waitFor({ state: 'visible' })
+  await next.panel.getByRole('button', { name: 'Close guide', exact: true }).click()
+  await next.panel.locator('#tour').waitFor({ state: 'hidden' })
   await until(async () => (await settingsOf(next.panel)).welcome === 'done', 'the first start is over')
 })
 

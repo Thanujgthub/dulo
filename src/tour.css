@@ -1,0 +1,81 @@
+/* In-place spotlight guide on the Record home page. */
+#tour-spot {
+  position: fixed;
+  z-index: 19;
+  border: 2px solid var(--fill);
+  border-radius: 10px;
+  box-shadow: 0 0 0 9999px #00000078;
+  pointer-events: none;
+  transition: left var(--go) var(--enter), top var(--go) var(--enter), width var(--go) var(--enter), height var(--go) var(--enter);
+}
+
+@media (prefers-color-scheme: light) {
+  #tour-spot {
+    box-shadow: 0 0 0 9999px #00000042;
+  }
+}
+
+#tour-spot.jump {
+  transition: none;
+}
+
+#tour {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  gap: 6px;
+  width: 312px;
+  max-width: calc(100vw - 24px);
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--float);
+  box-shadow: var(--shadow);
+  -webkit-app-region: no-drag;
+}
+
+.tour-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#tour-step {
+  color: var(--third);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+#tour-close {
+  margin: -4px -6px -4px 0;
+}
+
+#tour-title {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+#tour-title:focus {
+  outline: none;
+}
+
+#tour-text {
+  color: var(--second);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+#tour-text .keys {
+  display: inline-flex;
+  vertical-align: middle;
+  margin: -1px 2px 0;
+}
+
+.tour-acts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}

@@ -147,7 +147,7 @@ function openSettings(ui) {
           {
             name: 'Introduction',
             hint: 'The first steps, once more. Nothing changes unless you change it.',
-            words: 'welcome first start tour setup again'
+            words: 'welcome first start tour walkthrough guide setup again'
           },
           button({ name: 'Show it again', onclick: () => ui.show('hello') })
         ),
@@ -643,8 +643,9 @@ function openHello(ui) {
 
   function finish() {
     if (ui.view !== 'hello') return
-    if (ui.settings.welcome !== 'done') ui.change({ welcome: 'done' })
-    ui.show('record')
+    const showTour = fresh
+    if (ui.settings.welcome !== 'done') ui.change({ welcome: showTour ? 'tour' : 'done' })
+    ui.show('record', showTour ? { tour: true } : undefined)
   }
 
   addEventListener('keydown', (event) => {

@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="studio.css">
     <link rel="stylesheet" href="share.css">
     <link rel="stylesheet" href="pages.css">
+    <link rel="stylesheet" href="tour.css">
     <script type="module" src="panel.js"></script>
   </head>
   <body>
@@ -92,6 +93,7 @@
         <button data-view-to="videos"><svg><use href="#i-film"/></svg>Videos</button>
         <button data-view-to="settings"><svg><use href="#i-gear"/></svg>Settings</button>
       </nav>
+      <button id="guide" title="What the main buttons do"><svg><use href="#i-info"/></svg>Guide</button>
       <button id="float" title="A small bar that stays on top of your other windows"><svg><use href="#i-float"/></svg>Floating bar</button>
       <button id="account"></button>
     </header>
@@ -102,6 +104,20 @@
     <main data-in="video" hidden></main>
     <main data-in="settings" hidden></main>
     <main data-in="hello" hidden></main>
+
+    <div id="tour-spot" hidden aria-hidden="true"></div>
+    <aside id="tour" aria-label="Quick guide" hidden>
+      <div class="tour-top">
+        <span id="tour-step"></span>
+        <button id="tour-close" class="icon small" aria-label="Close guide" title="Close guide"><svg><use href="#i-x"/></svg></button>
+      </div>
+      <h2 id="tour-title" tabindex="-1"></h2>
+      <p id="tour-text"></p>
+      <div class="tour-acts">
+        <button id="tour-back" class="plain small">Back</button>
+        <button id="tour-next" class="main small">Next</button>
+      </div>
+    </aside>
 
     <div id="note" role="status"><p></p><button id="note-do" hidden></button><button id="note-close" class="icon" aria-label="Close" title="Close" hidden><svg><use href="#i-x"/></svg></button></div>
   </body>

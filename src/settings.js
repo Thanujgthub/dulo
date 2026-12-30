@@ -106,7 +106,7 @@ export const SETTINGS = {
   look: of('dark', 'system', 'light', 'dark'),
   login: off, // opens Dulo when the computer starts
   closeTo: of('quit', 'quit', 'tray'),
-  welcome: of(undefined, undefined, 'hello', 'inputs', 'screen', 'done')
+  welcome: of(undefined, undefined, 'hello', 'inputs', 'screen', 'tour', 'done')
 }
 
 // These are only changed by what main.js does itself: the picker of the system, and trying whether keys are free.

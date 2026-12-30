@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 (2026-12-30)
+
+### Added
+- In-place 6-step Home Page spotlight guide (`src/tour.js`, `src/tour.css`) highlighting the main `Record` page buttons (`What to record`, `Camera, mic & computer sound`, `Looks, zoom & speaker notes`, `Countdown & Record`, `Floating bar`, and `Videos & temporary links`) with a compact callout box explaining what each does, `Back` / `Next` / `Done`, and `×` / `Esc` close.
+- Automatic launch after first-start setup (`welcome: 'tour'`, resuming if closed before finishing) and a **Guide** button in the top title bar (`src/panel.html`, `src/panel.js`) to replay it anytime without altering settings.
+
 ## 0.3.1 (2026-12-30)
 
 ### Changed

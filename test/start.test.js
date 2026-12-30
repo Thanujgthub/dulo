@@ -36,7 +36,7 @@ test('Dulo starts, leads through the first start and closes', { timeout: 60_000 
   browser = await chromium.connectOverCDP(address)
   const [context] = browser.contexts()
   const panel = context.pages()[0] ?? (await context.waitForEvent('page'))
-  // The first start: signing in, which can wait or is not possible in this copy, then the camera and the microphone.
+  // The first start: signing in, camera/mic setup, optional Mac screen permission, then the in-place Home button guide.
   await panel.getByRole('heading', { name: 'Dulo records your screen, your face and your voice.' }).waitFor()
   await panel.getByRole('button', { name: /^(Not now|Continue)$/ }).click()
   await panel.getByRole('switch', { name: 'Camera' }).waitFor()
@@ -46,6 +46,20 @@ test('Dulo starts, leads through the first start and closes', { timeout: 60_000 
   const record = panel.getByRole('button', { name: 'Record', exact: true })
   await later.or(record.last()).waitFor()
   if (await later.isVisible()) await later.click()
+  await record.last().waitFor()
+  const tour = panel.locator('#tour')
+  for (const title of [
+    'What to record',
+    'Camera, mic & computer sound',
+    'Looks, zoom & speaker notes',
+    'Countdown & Record',
+    'Floating bar',
+    'Videos & temporary links'
+  ]) {
+    await tour.getByRole('heading', { name: title, exact: true }).waitFor()
+    await panel.locator('#tour-next').click()
+  }
+  await tour.waitFor({ state: 'hidden' })
   await record.last().waitFor()
 
   // Not until the process has ended: while other programs keep the slow cores of a processor busy, Electron takes long for that.

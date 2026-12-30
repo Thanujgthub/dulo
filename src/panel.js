@@ -8,6 +8,7 @@ import { listen, listening, loadDevices, openKit, redraw } from './kit.js'
 import { openPages } from './pages.js'
 import { openShare } from './share.js'
 import { openStudio } from './studio.js'
+import { openTour } from './tour.js'
 
 const { dulo } = window
 const $ = (id) => document.getElementById(id)
@@ -27,6 +28,7 @@ let camera
 let ear
 let studio
 let bar
+let tour
 let parts = []
 
 const ui = {
@@ -257,6 +259,7 @@ function solved(what) {
 async function start() {
   if (ui.busy) return
   if (ui.view === 'hello') return dulo.front()
+  tour.close()
   if ($('note-do').hidden) note()
   await studio.ready()
   if (ui.busy) return // pressed twice, and the other one was faster
@@ -274,9 +277,14 @@ async function start() {
 openKit(ui)
 studio = openStudio(ui)
 bar = openBar(ui)
-parts = [studio, bar, openPages(ui), openShare(ui)]
+tour = openTour(ui)
+parts = [studio, bar, openPages(ui), openShare(ui), tour]
 
 for (const button of document.querySelectorAll('[data-view-to]')) button.onclick = () => show(button.dataset.viewTo)
+$('guide').onclick = () => {
+  if (ui.view !== 'record') show('record')
+  tour.open()
+}
 $('float').onclick = async () => {
   await save()
   dulo.float(true)
@@ -313,7 +321,9 @@ dulo.on('away', (value) => {
 
 document.body.dataset.system = { win32: 'windows', darwin: 'mac' }[ui.info.platform] ?? 'linux'
 away = Boolean(ui.info.away)
-show(ui.settings.welcome === 'done' ? 'record' : 'hello')
+if (ui.settings.welcome === 'done') show('record')
+else if (ui.settings.welcome === 'tour') show('record', { tour: true })
+else show('hello')
 await drawn()
 dulo.ready()
 
