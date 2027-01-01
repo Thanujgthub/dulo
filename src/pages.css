@@ -20,6 +20,8 @@
   min-height: 0;
   padding: 16px 8px;
   border-right: 1px solid var(--line);
+  background: var(--panel);
+  backdrop-filter: var(--blur-panel);
   overflow: hidden auto;
   scrollbar-width: none;
 }
@@ -50,6 +52,8 @@
   position: absolute;
   top: 2px;
   right: 2px;
+  border: 0;
+  box-shadow: none;
 }
 
 [data-in="settings"] [role="tablist"] {
@@ -61,7 +65,10 @@
   justify-content: flex-start;
   width: 100%;
   padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
   background: none;
+  box-shadow: none;
   color: var(--second);
 }
 
@@ -71,8 +78,11 @@
 }
 
 [data-in="settings"] [role="tab"][aria-selected="true"] {
+  border-color: var(--line);
   background: var(--chosen);
+  box-shadow: var(--rim);
   color: var(--text);
+  font-weight: 600;
 }
 
 [data-in="settings"] [role="tablist"] hr {
@@ -141,11 +151,17 @@
 
 .part .row > img {
   order: -1;
+  border-radius: 5.5px;
 }
 
 /* The six ways for what is behind somebody stand in one row, and the looks of Dulo as well. */
 .part .behind {
   grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.part .glasses {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 477px;
 }
 
 /* The camera: its picture stays in sight beside the rows, and above them where there is no room beside. */
@@ -247,20 +263,60 @@
 /* The look of Dulo: three small pictures of its window. The colours are those of kit.css, for dark and for light. */
 
 .looks > label > span > i {
-  --ground: #000;
-  --panel: #101010;
-  --chosen: #303030;
+  --ground: #0a0b0e;
+  --panel: #16181e;
+  --chosen: #2a2e39;
   --fill: #fff;
   position: absolute;
   inset: 0;
-  background: var(--ground);
+  background-color: var(--ground);
 }
 
 .looks > label > span > i.light {
-  --ground: #f1f1f1;
-  --panel: #fbfbfb;
-  --chosen: #cbcbcb;
-  --fill: #141414;
+  --ground: #ecf0f7;
+  --panel: #ffffffd0;
+  --chosen: #d4dce8;
+  --fill: #111622;
+}
+
+.looks > label > span > i.glass-black {
+  --ground: #0a0b0e;
+  --panel: #1a1d26d8;
+  --chosen: #333845;
+  --fill: #fff;
+  background-image: radial-gradient(ellipse 90% 60% at 50% -10%, rgba(255, 255, 255, 0.14), transparent 70%);
+}
+
+.looks > label > span > i.glass-aurora {
+  --ground: #070912;
+  --panel: #161d3ac0;
+  --chosen: #3a528a;
+  --fill: #93c5fd;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(79, 124, 255, 0.65), transparent 55%),
+    radial-gradient(circle at 82% 84%, rgba(168, 85, 247, 0.55), transparent 55%);
+}
+
+.looks > label > span > i.glass-spatial {
+  --ground: #101726;
+  --panel: #ffffff28;
+  --chosen: #ffffff44;
+  --fill: #fff;
+  background-image:
+    linear-gradient(155deg, rgba(16, 22, 38, 0.44), rgba(10, 14, 24, 0.54)),
+    url('../assets/backgrounds/small/lake-sunset.webp');
+  background-size: cover;
+  background-position: center;
+}
+
+.looks > label > span > i.glass-daylight {
+  --ground: #e3ebf6;
+  --panel: #ffffffc8;
+  --chosen: #ffffff;
+  --fill: #111622;
+  background-image:
+    radial-gradient(circle at 16% 18%, rgba(112, 174, 255, 0.58), transparent 52%),
+    radial-gradient(circle at 86% 84%, rgba(255, 198, 218, 0.52), transparent 54%);
 }
 
 /* As the system: half of each. */
@@ -306,11 +362,15 @@
   gap: 4px;
   min-width: 64px;
   padding: 0 6px;
+  border: 1px solid transparent;
   background: none;
+  box-shadow: none;
 }
 
 .part .set:hover {
+  border-color: var(--line);
   background: var(--hover);
+  box-shadow: var(--rim);
 }
 
 .part .set kbd {
@@ -326,7 +386,9 @@
 
 .part .set[aria-pressed="true"] {
   padding: 0 12px;
+  border-color: var(--line);
   background: var(--chosen);
+  box-shadow: var(--rim);
 }
 
 .part .pair {

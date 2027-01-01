@@ -81,6 +81,7 @@ const PLACES = {
   notesSpeed: ['recording', 'slider'],
 
   look: ['General', 'choice', { dark: 'Dark', light: 'Light', system: 'As the system' }],
+  glass: ['General', 'choice', { black: 'Black', aurora: 'Aurora', spatial: 'Spatial', daylight: 'Daylight' }],
   login: ['General', 'switch'],
   closeTo: ['General', 'choice', { quit: 'Quit Dulo', tray: 'Stay ready' }],
   hours: ['Google Drive and links', 'menu', { 1: '1 hour', 24: '24 hours', 168: '7 days', 0: 'Never' }],
@@ -1309,7 +1310,11 @@ test('Appearance, starting with the computer, and closing the window do what the
   })
   const theme = async () => ({
     ...(await app.evaluate(({ nativeTheme }) => ({ source: nativeTheme.themeSource, system: nativeTheme.shouldUseDarkColors }))),
-    ...(await panel.evaluate(() => ({ dark: matchMedia('(prefers-color-scheme: dark)').matches, ground: getComputedStyle(document.body).backgroundColor })))
+    ...(await panel.evaluate(() => ({
+      dark: matchMedia('(prefers-color-scheme: dark)').matches,
+      ground: getComputedStyle(document.body).backgroundColor,
+      glass: document.documentElement.dataset.glass
+    })))
   })
   for (const look of ['light', 'dark', 'system']) {
     await choose(panel, 'look', look, false)
@@ -1318,8 +1323,26 @@ test('Appearance, starting with the computer, and closing the window do what the
     await until(async () => {
       now = await theme()
       const dark = look === 'system' ? now.system : look === 'dark'
-      return now.source === look && now.dark === dark && now.ground === (dark ? 'rgb(0, 0, 0)' : 'rgb(241, 241, 241)')
+      return now.source === look && now.dark === dark && now.ground === (dark ? 'rgb(10, 11, 14)' : 'rgb(236, 240, 247)')
     }, `the window is ${look}`, 5).catch((error) => assert.fail(`${error.message}: ${JSON.stringify(now)}`))
+  }
+
+  await choose(panel, 'look', 'dark', false)
+  await becomes(panel, 'look', 'dark')
+  const GLASS_GROUNDS = {
+    aurora: 'rgb(7, 9, 18)',
+    spatial: 'rgb(11, 16, 27)',
+    daylight: 'rgb(227, 235, 246)',
+    black: 'rgb(10, 11, 14)'
+  }
+  for (const [glass, expected] of Object.entries(GLASS_GROUNDS)) {
+    await choose(panel, 'glass', glass, false)
+    await becomes(panel, 'glass', glass)
+    let now
+    await until(async () => {
+      now = await theme()
+      return now.glass === glass && now.ground === expected
+    }, `the glass background is ${glass}`, 5).catch((error) => assert.fail(`${error.message}: ${JSON.stringify(now)}`))
   }
 
   for (const on of [true, false]) {

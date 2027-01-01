@@ -16,6 +16,7 @@ const KEPT = 'dulo.section' // where the browser keeps which section was open
 const LEFT = ['welcome', 'encoder', 'chipFailed', 'looks', 'notes'] // what "Reset settings" leaves alone: what nobody chose, and what somebody made
 const STAYS = 'Your videos, their folder, the looks you kept, your notes, your shortcuts and your Google account stay.'
 const LOOKS = [['dark', 'Dark'], ['light', 'Light'], ['system', 'As the system']]
+const GLASS = [['black', 'Black'], ['aurora', 'Aurora'], ['spatial', 'Spatial'], ['daylight', 'Daylight']]
 const HOURS = [[1, '1 hour'], [24, '24 hours'], [168, '7 days'], [0, 'Never']]
 const SHORTCUTS = {
   keys: ['Start and stop', 'record recording begin end'],
@@ -119,6 +120,19 @@ function openSettings(ui) {
     const look = line({ name: 'Appearance', key: 'look', words: 'dark light system theme look black white colour mode' }, looks)
     look.classList.add('tall', 'bare')
 
+    const glasses = make('div', { className: 'behind looks glasses', role: 'radiogroup', ariaLabel: 'Glass background' })
+    for (const [value, words] of GLASS) {
+      const shot = make('i', { className: `glass-${value}` }, make('i'), make('i'), make('i'), make('i'))
+      const input = make('input', { type: 'radio', name: 'glass', value, onchange: () => ui.change({ glass: value }) })
+      glasses.append(make('label', {}, input, make('span', {}, shot), words))
+    }
+    keep(() => glasses.querySelectorAll('input').forEach((input) => (input.checked = input.value === ui.settings.glass)))
+    const glass = line(
+      { name: 'Glass background', hint: 'Choose the frosted glass backdrop behind Dulo’s panels', key: 'glass', words: 'glass frosted liquid blur background black aurora spatial daylight apple' },
+      glasses
+    )
+    glass.classList.add('tall')
+
     const path = make('bdi')
     const folder = line(
       { name: 'Videos are saved in', hint: path, key: 'folder', words: 'folder place directory disk where save location' },
@@ -131,7 +145,7 @@ function openSettings(ui) {
     })
 
     return [
-      group({ name: 'Appearance', resets: false }, look),
+      group({ name: 'Appearance', resets: false }, look, glass),
       group(
         { name: 'Start and close', resets: false },
         toggle({ key: 'login', name: 'Open Dulo when the computer starts', words: 'login autostart startup boot launch' }),

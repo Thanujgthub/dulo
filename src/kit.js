@@ -18,6 +18,7 @@ let own = [] // the person's own pictures: { id, url }
 
 export function openKit(it) {
   ui = it
+  keep(() => { document.documentElement.dataset.glass = ui.settings.glass })
   loadDevices()
   loadOwn()
   navigator.mediaDevices.addEventListener('devicechange', loadDevices)

@@ -33,7 +33,6 @@ const PATIENCE = 10_000 // how long the end of a recording may take, in millisec
 const CANCELLED = new Error('cancelled')
 
 const moment = (ms) => new Promise((done) => setTimeout(done, ms))
-const file = (name) => new URL(`../assets/${name}`, import.meta.url).href // the window of the bar has no address of its own
 
 /** A button with a sign. The second one is there while it has the class "off" or "turned". */
 const push = (id, name, ...signs) => make('button', { id, className: 'icon', title: name, ariaLabel: name }, signs.map(icon))
@@ -79,6 +78,7 @@ export function openBar(ui) {
   let fitted // the size main.js knows
   let early = false // the recording was started from the bar
   const notes = openNotes(ui)
+  keep(() => { if (room && !room.closed) room.document.documentElement.dataset.glass = ui.settings.glass })
 
   // Ready: what is recorded, what goes in, and Record
 
@@ -115,7 +115,7 @@ export function openBar(ui) {
     })
     return on
   })
-  const go = make('button', { id: 'record', className: 'record', onclick: ui.start }, make('span', {}, ['ring', 'dome'].map((part) => make('img', { src: file(`shutter-${part}.png`), alt: '' }))), 'Record')
+  const go = make('button', { id: 'record', className: 'record', onclick: ui.start }, make('span', { ariaHidden: 'true' }, make('i')), 'Record')
   const home = push('studio', 'Open Dulo', 'focus')
   home.onclick = () => dulo.float(false)
   const ready = make('div', { className: 'controls' }, grip(), make('label', { className: 'what' }, sign, name, icon('down'), list), line(), inputs, line(), go, home)
@@ -217,6 +217,7 @@ export function openBar(ui) {
       const page = room.document
       page.title = 'Dulo bar'
       page.documentElement.lang = 'en'
+      page.documentElement.dataset.glass = ui.settings.glass
       page.body.dataset.system = document.body.dataset.system
       page.body.append(document.querySelector('svg:has(symbol)').cloneNode(true), all)
       room.addEventListener('keydown', escape)

@@ -164,12 +164,23 @@ function take(keys, run) {
 // Panel
 
 const preload = path.join(here, 'preload.cjs')
-const ground = () => nativeTheme.shouldUseDarkColors ? '#000000' : '#f1f1f1' // --ground in kit.css
-const caption = () => ({ color: ground(), symbolColor: nativeTheme.shouldUseDarkColors ? '#f5f5f5' : '#141414', height: 48 })
+const isLight = () => settings.glass === 'daylight' || !nativeTheme.shouldUseDarkColors
+const ground = () => {
+  if (settings.glass === 'daylight') return '#e3ebf6'
+  if (!nativeTheme.shouldUseDarkColors) return { black: '#ecf0f7', aurora: '#e8eefb', spatial: '#e6eef8' }[settings.glass] ?? '#ecf0f7'
+  return { black: '#0a0b0e', aurora: '#070912', spatial: '#0b101b' }[settings.glass] ?? '#0a0b0e'
+}
+const caption = () => ({ color: '#00000000', symbolColor: isLight() ? '#111622' : '#f4f5f8', height: 48 })
 
 function theme() {
   panel?.setBackgroundColor(ground())
-  if (build && !mac) panel?.setTitleBarOverlay(caption())
+  if (build && !mac && panel) {
+    try {
+      panel.setTitleBarOverlay(caption())
+    } catch {
+      panel.setTitleBarOverlay({ ...caption(), color: ground() })
+    }
+  }
 }
 
 function openPanel() {
@@ -564,7 +575,7 @@ const notesSpot = () => notesBounds(job?.display ?? panelDisplay(), settings.not
 
 function notesWindow() {
   // Not focusable: the app you explain keeps the keyboard.
-  return page({ title: 'Notes', ...notesSpot(), focusable: false, skipTaskbar: true, minimizable: false, backgroundColor: '#101010' })
+  return page({ title: 'Notes', ...notesSpot(), focusable: false, skipTaskbar: true, minimizable: false, backgroundColor: '#0d0f14' })
 }
 
 function welcomeNotes(window) {
@@ -1372,10 +1383,8 @@ async function init() {
 function save(changes) {
   const news = fitting(changes)
   Object.assign(settings, news)
-  if ('look' in news) {
-    nativeTheme.themeSource = settings.look
-    theme()
-  }
+  if ('look' in news) nativeTheme.themeSource = settings.look
+  if ('look' in news || 'glass' in news) theme()
   if (['faceX', 'faceY', 'faceShape', 'faceSize', 'kind'].some((key) => key in news)) seatFace()
   store()
   if ('login' in news) syncLoginSweep()

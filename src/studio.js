@@ -243,12 +243,7 @@ export function openStudio(ui) {
 
   const keys = make('span', { className: 'keys' })
   const clock = button({ sign: 'timer', name: '3 s', look: 'plain' })
-  const record = make(
-    'button',
-    { className: 'record', onclick: ui.start },
-    make('span', {}, make('img', { src: '../assets/shutter-ring.png', alt: '' }), make('img', { src: '../assets/shutter-dome.png', alt: '' })),
-    'Record'
-  )
+  const record = make('button', { className: 'record', onclick: ui.start }, make('span', { ariaHidden: 'true' }, make('i')), 'Record')
 
   // The settings beside the preview
 

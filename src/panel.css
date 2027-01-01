@@ -19,23 +19,59 @@ header {
   min-width: 0;
   padding: 0 calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 8px) 0 max(16px, env(titlebar-area-x, 0px));
   border-bottom: 1px solid var(--line);
+  background: var(--header);
+  backdrop-filter: var(--blur-panel);
+  box-shadow: var(--rim);
   -webkit-app-region: drag;
+}
+
+header > img {
+  border-radius: 4.5px;
 }
 
 header nav {
   display: flex;
-  gap: 4px;
-  margin: 0 auto 0 12px;
+  gap: 2px;
+  margin: 0 auto 0 10px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--control);
 }
 
-header button {
+header nav button {
+  height: 28px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
   background: none;
+  box-shadow: none;
   color: var(--second);
 }
 
-header button:hover,
-header button[aria-current],
-header button[aria-expanded="true"] {
+header nav button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+header nav button[aria-current] {
+  background: var(--chosen);
+  box-shadow: var(--rim), 0 1px 3px rgba(0, 0, 0, 0.16);
+  color: var(--text);
+  font-weight: 600;
+}
+
+header > button {
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--control);
+  box-shadow: var(--rim);
+  color: var(--second);
+}
+
+header > button:hover,
+header > button[aria-expanded="true"] {
   background: var(--hover);
   color: var(--text);
 }
@@ -77,9 +113,10 @@ body[data-view="hello"] header > :is(nav, button) {
   min-height: 48px;
   padding: 8px 8px 8px 16px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--float);
-  box-shadow: var(--shadow);
+  backdrop-filter: var(--blur-float);
+  box-shadow: var(--rim), var(--shadow);
   transition: opacity var(--fade) linear;
 }
 

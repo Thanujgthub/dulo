@@ -38,7 +38,7 @@ Record locally to MP4, or share a self-closing link from your own Google Drive o
 
 Hit record, explain what is on your screen with your face in the corner, trim the ends if you need to, and send a link that closes by itself.
 
-- **Full studio window and floating bar.** Set up in a resizable studio window with a live preview, six built-in **Looks** and five settings tabs, or switch to a compact floating bar that stays on top while you work.
+- **Full studio window and floating bar.** Set up in a resizable Liquid Glass studio window with native Windows and macOS window controls, four selectable glass backgrounds (**Black** by default, **Aurora**, **Spatial**, and **Daylight** under **Settings → General**), a live preview, six built-in **Looks**, and five settings tabs — or switch to a compact floating bar that stays on top while you work.
 - **Records what you pick.** Counts down (`Off`, `3 s`, `5 s`, `10 s`) and captures the whole screen, one window, a chosen area, or just your camera — with your microphone (`Less noise`, `Even out my voice`, `Clearer voice`) and computer sound, up to 4K at `30` or `60 fps`.
 - **Steady camera, on-device backgrounds.** The camera opens like a shutter once exposure settles and your face is framed, then holds still while you talk and follows only when you move away. Blur or swap what is behind you locally on your GPU — no video leaves your computer for AI processing.
 - **Smart zoom, screen ink, private notes and shortcuts.** Zooms in automatically on double-clicks and typing, draws over whole-screen recordings (pen, marker, arrow, box), keeps auto-scrolling speaker notes out of the video where supported, and optionally shows pressed shortcut combos (`Ctrl+C`, `Alt+Tab`) without ever capturing plain typing.

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.3 (2027-01-02)
+
+### Changed
+- New geometric Liquid Glass brand icon (**Frame & Presence** — an open rounded screen frame cradling a suspended cyan presenter orb on satin dark titanium), rendered via WebGL2 shaders and updated across app icons, Windows `.ico`, macOS `build/icon.png` / tray template, welcome screen, and site cards.
+- Apple-inspired Liquid Glass UI across studio, settings, video viewer, spotlight guide, and floating bar while preserving native Windows (`Minimize`, `Maximize`, `Close`) and macOS traffic-light window controls.
+
+### Added
+- Four selectable **Glass background** presets under **Settings → General** (`glass`: **Black** by default, plus **Aurora**, **Spatial**, and **Daylight**).
+
 ## 0.3.2 (2026-12-30)
 
 ### Added
