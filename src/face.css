@@ -39,7 +39,8 @@ p {
   gap: 6px;
   margin: 0;
   padding: 16px;
-  background: #101114b3;
+  background: rgba(13, 15, 20, 0.76);
+  backdrop-filter: blur(20px);
 }
 
 p svg {

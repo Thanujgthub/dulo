@@ -15,6 +15,10 @@
   }
 }
 
+:root[data-glass="daylight"] #tour-spot {
+  box-shadow: 0 0 0 9999px #00000042;
+}
+
 #tour-spot.jump {
   transition: none;
 }
@@ -28,9 +32,10 @@
   max-width: calc(100vw - 24px);
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--float);
-  box-shadow: var(--shadow);
+  backdrop-filter: var(--blur-float);
+  box-shadow: var(--rim), var(--shadow);
   -webkit-app-region: no-drag;
 }
 

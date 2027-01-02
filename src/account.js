@@ -6,6 +6,7 @@ import { weight } from './words.js'
 const { dulo } = window
 const NOT_HERE = 'Google sign-in is not available in this copy of Dulo yet.'
 const SIGNED_OUT = 'Google has signed you out. Sign in again.'
+export const OWED = 'Sign in again so that Dulo can close your links on time.'
 const NOT_TOLD = 'You are signed out here, but Dulo could not tell Google. You can remove Dulo at myaccount.google.com/connections.'
 
 const uploads = new Set() // ids of what is on its way
@@ -98,7 +99,7 @@ export function signIn(ui, { brief } = {}) {
 
   keep(() => {
     follow(ui)
-    const { drive, who: address, name, picture, room } = ui.info
+    const { drive, who: address, name, picture, room, owed } = ui.info
     const had = document.activeElement
     const mine = element.contains(had)
     const state = drive === 'signed-out' && attempt ? 'waiting' : drive
@@ -117,8 +118,9 @@ export function signIn(ui, { brief } = {}) {
     const left = room === undefined ? '' : ` ${weight(room)} are free there.`
     say(where, bucket ? 'Your videos with a link go to this bucket.' : `Your videos with a link are in the folder Dulo in your Google Drive.${left}`)
     say(leave, bucket ? 'Disconnect' : 'Sign out')
-    say(why, refused)
-    why.hidden = !refused || state !== 'signed-out'
+    const words = owed && ['', SIGNED_OUT].includes(refused) ? OWED : refused
+    say(why, words)
+    why.hidden = !words || state !== 'signed-out'
     if (mine && !ui.seen(had)) next[state]?.focus()
   })
   return element

@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { sidesOf } from './shapes.js'
 
-const COUNTER = { width: 240, height: 240 }
+const COUNTER = { width: 240, height: 260 } // see countdown.css
 const RIM = 10 // transparent space around the face, see face.css
 const EDGE = 20
 const SHADOW = 10 // transparent space around the bar, for its shadow

@@ -27,10 +27,10 @@ Record locally to MP4, or share a self-closing link from your own Google Drive o
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/dulo-dark.png" />
   <source media="(prefers-color-scheme: light)" srcset="docs/pictures/dulo-light.png" />
-  <img src="docs/pictures/dulo-light.png" alt="Dulo before, during and after a recording: studio preview, compact floating bar with screen ink, and finished video with a timed link." width="1000" />
+  <img src="docs/pictures/dulo-light.png" alt="Dulo before, during and after a recording: the studio window with the camera settings, the screen with ink on it and the floating bar, and the page a friend opens from the link." width="1000" />
 </picture>
 
-<sub>Before, during and after a recording. All screenshots on this page are synthetic captures of Dulo 0.3.1 made with simulated camera and screen scenes; names and links shown are made up.</sub>
+<sub>Before, during and after a recording. All pictures on this page show the real app with a drawn desktop and a drawn person in front of a pretend camera; the names and links in them are made up.</sub>
 
 </div>
 
@@ -38,7 +38,7 @@ Record locally to MP4, or share a self-closing link from your own Google Drive o
 
 Hit record, explain what is on your screen with your face in the corner, trim the ends if you need to, and send a link that closes by itself.
 
-- **Full studio window and floating bar.** Set up in a resizable studio window with a live preview, six built-in **Looks** and five settings tabs, or switch to a compact floating bar that stays on top while you work.
+- **Full studio window and floating bar.** Set up in a resizable Liquid Glass studio window with native Windows and macOS window controls, four selectable glass backgrounds (**Black** by default, **Aurora**, **Spatial**, and **Daylight** under **Settings → General**), a live preview, six built-in **Looks**, and five settings tabs — or switch to a compact floating bar that stays on top while you work.
 - **Records what you pick.** Counts down (`Off`, `3 s`, `5 s`, `10 s`) and captures the whole screen, one window, a chosen area, or just your camera — with your microphone (`Less noise`, `Even out my voice`, `Clearer voice`) and computer sound, up to 4K at `30` or `60 fps`.
 - **Steady camera, on-device backgrounds.** The camera opens like a shutter once exposure settles and your face is framed, then holds still while you talk and follows only when you move away. Blur or swap what is behind you locally on your GPU — no video leaves your computer for AI processing.
 - **Smart zoom, screen ink, private notes and shortcuts.** Zooms in automatically on double-clicks and typing, draws over whole-screen recordings (pen, marker, arrow, box), keeps auto-scrolling speaker notes out of the video where supported, and optionally shows pressed shortcut combos (`Ctrl+C`, `Alt+Tab`) without ever capturing plain typing.
@@ -53,7 +53,7 @@ No time limit, no watermark, no Dulo account, no Dulo server, no tracking.
 
 ### 1. Full studio window, Looks & on-device AI camera backgrounds
 
-<img src="docs/pictures/showcase-studio.png" alt="Dulo studio window showing the live preview, source chooser, Looks strip, and on-device camera background and picture controls." width="1000" />
+<img src="docs/pictures/showcase-studio.png" alt="The Dulo studio window: a live preview of the screen with the face in a circle, the source chooser above it, and the Screen tab with six Looks, video backgrounds and video shapes." width="1000" />
 
 See the exact frame before you press Record. Everything lives in five tabs beside the preview — **Screen**, **Camera**, **Sound**, **Zoom**, and **Recording** — with dark, light, and system themes.
 
@@ -64,9 +64,9 @@ See the exact frame before you press Record. Everything lives in five tabs besid
 
 ### 2. Compact floating bar, screen ink, smart zoom & private speaker notes
 
-<img src="docs/pictures/showcase-recording.png" alt="Dulo compact floating bar during a live recording, with screen ink annotations, smart zoom highlight, and the private floating speaker notes window." width="1000" />
+<img src="docs/pictures/showcase-recording.png" alt="A recording in progress: a pink circle and an arrow are drawn on the screen, the speaker is in a circle in the corner, and the compact floating bar shows the drawing tools, five colours, the time, pause and Stop." width="1000" />
 
-Collapse the studio into a compact bar when you want your screen back. On Windows 10 (2004+) and Windows 11, both the bar and the shaped camera window stay excluded from screen capture so the recorder composites your face cleanly on top while zooming the screen underneath. On macOS whole-screen recordings, a menu next to the clock takes the bar's place.
+Collapse the studio into a compact bar when you want your screen back. On Windows 10 (2004+) and Windows 11, both the bar and the shaped camera window stay excluded from screen capture so the recorder composites your face cleanly on top while zooming the screen underneath. On a Mac the bar stays on the screen and can be in the video. Hide it with Dulo's menu next to the clock; then Option+Shift+V, that menu, or opening Dulo again brings you back.
 
 - **Screen ink while you talk.** Press `Alt+Shift+D` during a whole-screen recording to draw with **Pen** (`perfect-freehand` smoothing), translucent **Marker**, **Arrow**, and **Box** in five high-contrast colours (`Pink`, `Orange`, `Green`, `Blue`, `Violet`), with `Ctrl+Z` undo, **Clear**, and optional **Drawings fade away** after four seconds.
 - **Smart zoom and pointer cues.** Zooms in (`1.8×` by default, configurable `1.2×–3.0×` at `Slow`, `Normal`, or `Fast`) after two nearby clicks or a click followed by typing, and pulls back out `2.5 s` after your last action (`1–8 s`). You can also trigger zoom on every click or only with `Alt+Shift+Z`, and toggle click rings or a pointer halo.
@@ -76,11 +76,11 @@ Collapse the studio into a compact bar when you want your screen back. On Window
 
 ### 3. Lossless MP4 trim, auto-closing Drive/S3 links & online cinema viewer
 
-<img src="docs/pictures/showcase-share-viewer.png" alt="Dulo video view with lossless start and end trim handles, timed link controls, and the distraction-free online cinema viewer." width="1000" />
+<img src="docs/pictures/showcase-share-viewer.png" alt="Left, the finished video in Dulo with the strip to cut its start and end, its link and the time the link closes. Right, the online viewer a friend opens, with the same video and its player controls." width="1000" />
 
 Every recording is saved straight to disk as a standard H.264/AAC MP4 (Opus audio on Windows N editions without AAC). Open **Videos** to watch, rename, trim, or share.
 
-- **Lossless start/end trim.** Drag the start and end handles in Dulo's built-in player (`0.5×–2×` playback) to cut dead air off either end. Dulo stream-copies packets directly into a new fast-start MP4 beside the original using MP4 edit lists — zero re-encoding and zero quality loss (note: compressed pre-roll frames outside the selection can remain in the file, so do not use lossless trim to redact sensitive content).
+- **Lossless start/end trim.** Drag the start and end handles in Dulo's built-in player (`0.5×–2×` playback) to cut dead air off either end. Dulo stream-copies packets directly into a new fast-start MP4 beside the original — zero re-encoding and zero quality loss. The start moves to the nearest key frame (one every two seconds), and nothing from outside the chosen part stays in the new file. A video cut with Dulo 0.3.3 or older can still hold the cut-off part: cut it again from the original.
 - **Links that close by themselves.** Only videos you create a link for leave your computer by default (switch on **Have the link ready sooner** if you want private background upload right after Stop, or **Make a link after every recording** to create and copy automatically). Pick **1 hour**, **24 hours**, **7 days**, or **Never**, and change the expiry or close any link early under **Videos**.
 - **Your Drive or your bucket.** With Google Drive, Dulo creates a private `Dulo` folder and deletes expired videos automatically (waiting quietly in the tray and scheduling a `--sweep` check at login while timed links remain open). With **Settings → Own storage** (Cloudflare R2 or any S3-compatible bucket), SigV4 presigned URLs expire on the server even while your computer is off.
 - **Clean online cinema viewer.** Links open on the static viewer at `https://thanujgthub.github.io/dulo/v/#...`. Recipients watch right in their browser with **zero download and zero account**, with `1× / 1.25× / 1.5× / 2×` speed, `Copy at M:SS` timestamp links (`&t=`), theater mode, picture-in-picture, and a live countdown during the final five minutes. The viewer stays distraction-free, with only one clean link back to the GitHub repository — no clutter or direct installer downloads on viewer pages.
@@ -105,7 +105,7 @@ Choose **Loom** if your team wants hosted comments, transcripts and viewer analy
 
 ## Install
 
-Download the latest release (`v0.3.2`):
+Download the [latest release](https://github.com/Thanujgthub/dulo/releases/latest):
 
 - **Windows 10 or 11 (x64):** [`Dulo-Setup.exe`](https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-Setup.exe) — per-user installer, never asks for administrator rights.
 - **Mac with Apple silicon (M1 or later, macOS 13+):** [`Dulo-arm64.dmg`](https://github.com/Thanujgthub/dulo/releases/latest/download/Dulo-arm64.dmg)
@@ -214,6 +214,7 @@ A build from source records, trims, and saves local MP4s right away. To enable l
 | *"Windows protected your PC"* on Windows | Click **More info**, then **Run anyway** (unsigned build; once per version). |
 | macOS refuses to open Dulo | Click **Done** (not *Move to Trash*), open **System Settings → Privacy & Security**, click **Open Anyway**, confirm with your password. |
 | Black screen in recordings on macOS | Enable Dulo in **Privacy & Security → Screen & System Audio Recording**, then restart Dulo. |
+| Black screen, no camera or no microphone on macOS after an update of Dulo | macOS can still show Dulo as allowed and refuse it all the same. In **Privacy & Security**, open **Screen & System Audio Recording** (and **Camera** and **Microphone** if they fail too), select Dulo, remove it from the list with the minus button (**−**), add it again, and restart Dulo. |
 | Netflix or other streaming video looks black | Protected DRM video cannot be captured by the OS. |
 | No computer sound, or no single-window zoom on macOS | Computer audio needs macOS 14.2+. macOS does not report pointer position inside one captured window, so zoom requires whole-screen or area capture. |
 | `Option+Shift` keys do not work on macOS 15.0 or 15.1 | Apple blocked `Option+Shift` global shortcuts in those versions (fixed in 15.2). Pick other keys in **Settings → Shortcuts**. |

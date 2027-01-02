@@ -45,6 +45,7 @@ const WHY_S3 = {
   ...EITHER,
   offline: 'Dulo could not reach your storage. Check its address and your internet connection.',
   denied: 'Your storage did not accept the keys. Check both of them.',
+  clock: 'The clock of this computer is wrong. Set the right time, then try again.',
   'not-found': 'There is no bucket with this name.',
   'no-never': 'With this bucket a link works for 7 days at most.',
   invalid: 'Check the address, the bucket name and both keys.'
@@ -112,10 +113,12 @@ export async function saveS3({ folder, config, options, packaged = false }) {
 }
 
 // In the background Dulo keeps trying for minutes. Nobody wants to wait that long for a button.
+const PATIENCE = 20_000
+const NOT_YET = 'Google has not answered yet. Dulo shows the new time when it is set.'
 const soon = (promise) =>
   Promise.race([
     promise,
-    sleep(20_000, undefined, { ref: false }).then(() => {
+    sleep(PATIENCE, undefined, { ref: false }).then(() => {
       throw because('offline')
     })
   ])
@@ -181,7 +184,9 @@ function openDrive({ google, folder, file, token, tell, accountChanged }) {
           known.clear()
           listedOnce = false
         }
+        const lost = token && !next
         token = next
+        if (lost) accountChanged()
       },
       loadFolder() {
         try {
@@ -202,7 +207,7 @@ function openDrive({ google, folder, file, token, tell, accountChanged }) {
   const ends = new Map() // id of an open link -> when to close it
   const owed = readLedger(ledger) // the same from an earlier run, until sweep() has compared it with the Drive
   const touched = new Map() // id -> when its time was changed here: what sweep() asked Google before that is old
-  const extending = new Set() // ids whose time is being changed: neither close() nor sweep() may delete them
+  const extending = new Map() // id whose time is being changed -> what stops that: neither close() nor sweep() may delete it
   const page = google.page ?? PAGE
   let online
   const playerOnline = () => (online ??= fetch(page, {
@@ -243,17 +248,14 @@ function openDrive({ google, folder, file, token, tell, accountChanged }) {
   function arm() {
     clearTimeout(timer)
     const next = soonest()
-    if (next === undefined) return
+    if (next === undefined || !drive.connected) return // connect() looks again
     timer = setTimeout(close, Math.min(Math.max(next - Date.now(), 0), LONGEST))
     timer.unref() // the app stays alive by `closing`
   }
 
   // Google cannot end a public link by itself, so Dulo deletes what is due.
   function close() {
-    if (!drive.connected) {
-      ends.clear() // nothing can be deleted without the sign-in; connect() looks again
-      save()
-    }
+    if (!drive.connected) return // the times stay, for the next sign-in
     for (const [id, until] of ends) {
       if (until > Date.now()) continue
       ends.set(id, Date.now() + MINUTE) // the next try, should this one not work
@@ -473,7 +475,7 @@ function openDrive({ google, folder, file, token, tell, accountChanged }) {
       if (names.byId.size) again = setTimeout(sweep, MINUTE).unref()
     } catch (error) {
       console.warn('Could not look for old links:', error.message)
-      const due = Math.min(...owed.values()) - Date.now()
+      const due = Math.min(...owed.values(), ...ends.values()) - Date.now()
       again = setTimeout(sweep, Math.min(Math.max(due, MINUTE), 10 * MINUTE)).unref()
     }
   }
@@ -515,6 +517,10 @@ function openDrive({ google, folder, file, token, tell, accountChanged }) {
     },
     get needsSweep() {
       return Boolean(google.client && (soonest() || owed.size))
+    },
+    /** Links have to be closed, but Google has ended the sign-in. Who signs out is told before that Dulo cannot close them any more. */
+    get owed() {
+      return this.needsSweep && !drive.connected
     },
 
     /** Opens the browser. Answers { ok: true } or { ok: false, reason, message }. */
@@ -588,37 +594,45 @@ function openDrive({ google, folder, file, token, tell, accountChanged }) {
       }
     },
 
-    // Another time, counted from now, for a link that is already out.
+    // Another time, counted from now, for a link that is already out. When Google takes too long, this answers { late, message },
+    // and tell() gets the link when it has the new time after all.
     async extend(id, hours) {
       const now = Date.now()
       const until = hours ? now + hours * HOUR : undefined
       const item = byId(id)
       const before = item?.link
-      extending.add(id)
+      const stop = new AbortController()
+      extending.get(id)?.abort() // the time picked last is the one that stays
+      extending.set(id, stop)
+      const over = () => extending.get(id) === stop && extending.delete(id)
+      const answer = async () => {
+        arm()
+        const made = before?.made ?? (await soon(drive.list()).catch(() => [])).find((open) => open.id === id)?.made ?? now
+        return { id, link: address(id, until, made, await playerOnline()), until }
+      }
+      if (item?.steps && alive(item)) {
+        item.link = { until, made: before?.made ?? now }
+        keepTime(id, until)
+        settle(item) // the file may not be there yet: this makes it public after the bytes
+        over()
+        return answer()
+      }
+      const step = drive.publish(id, until, stop.signal).then(() => {
+        if (!drive.connected) throw because('cancelled')
+        if (item?.link !== before) return
+        if (item) item.link = item.published = { until, made: before?.made ?? now }
+        keepTime(id, until)
+      }).finally(over)
+      if (item) item.last = step.catch(() => {}) // a pick made meanwhile comes after this one
       try {
-        if (item?.steps && alive(item)) {
-          item.link = { until, made: before?.made ?? now }
-          keepTime(id, until)
-          settle(item) // the file may not be there yet: this makes it public after the bytes
-        } else {
-          const step = drive.publish(id, until)
-          if (item) item.last = step.catch(() => {}) // a pick made meanwhile comes after this one
-          await soon(step)
-          if (!drive.connected) throw because('cancelled')
-          if (item?.link === before) {
-            if (item) item.link = item.published = { until, made: before?.made ?? now }
-            keepTime(id, until)
-          }
+        if (await Promise.race([step, sleep(google.patience ?? PATIENCE, true, { ref: false })])) {
+          step.then(answer).then((link) => tell({ ...link, state: 'finished', done: 1 }), (error) => console.warn('The time did not change:', error.message))
+          return { late: true, message: NOT_YET }
         }
       } catch (error) {
         throw new Error(why(error))
-      } finally {
-        extending.delete(id)
       }
-      arm()
-      const made = before?.made ?? (await soon(drive.list()).catch(() => [])).find((open) => open.id === id)?.made ?? now
-      const live = await playerOnline()
-      return { id, link: address(id, until, made, live), until }
+      return answer()
     },
 
     drop,

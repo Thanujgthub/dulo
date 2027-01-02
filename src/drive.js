@@ -470,11 +470,11 @@ export function createDrive({ client, keep, browse, ...options }) {
   }
 
   // The end time goes first: should this break off in between, the file is private and has one.
-  async function publish(id, until) {
+  async function publish(id, until, signal) {
     const times = { until: String(until ?? 'never') } // the page can read `properties`, only Dulo `appProperties`
     try {
-      await patiently(() => call(one(id), { ...post({ appProperties: times, properties: times }), method: 'PATCH' }))
-      await patiently(() => call(`${one(id)}/permissions`, post({ type: 'anyone', role: 'reader' })))
+      await patiently(() => call(one(id), { ...post({ appProperties: times, properties: times }), method: 'PATCH', signal }), signal)
+      await patiently(() => call(`${one(id)}/permissions`, { ...post({ type: 'anyone', role: 'reader' }), signal }), signal)
     } catch (error) {
       throw error.why === 'notFound' ? fail('closed') : error
     }

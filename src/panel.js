@@ -29,6 +29,7 @@ let ear
 let studio
 let bar
 let tour
+let share
 let parts = []
 
 const ui = {
@@ -78,6 +79,8 @@ const ui = {
   refresh,
   show,
   turn,
+  /** Makes the link of a new video if the person wants one for every video, see share.js. Resolves to '' or to why there is none. */
+  linkFor: (video) => share.linkFor(video),
   settle,
   note,
   solved
@@ -164,6 +167,7 @@ function show(view, detail) {
     const here = tab.dataset.viewTo === view || (tab.dataset.viewTo === 'videos' && view === 'video')
     here ? (tab.ariaCurrent = 'page') : tab.removeAttribute('aria-current')
   }
+  $('home').disabled = view === 'hello' // the first start goes on by its own buttons
   // One with something to do stays until it is done or closed, but not longer than the video it is about.
   if ($('note-do').hidden || from === 'video') note()
   tell('show', view, detail)
@@ -278,9 +282,12 @@ openKit(ui)
 studio = openStudio(ui)
 bar = openBar(ui)
 tour = openTour(ui)
-parts = [studio, bar, openPages(ui), openShare(ui), tour]
+const pages = openPages(ui)
+share = openShare(ui)
+parts = [studio, bar, pages, share, tour]
 
 for (const button of document.querySelectorAll('[data-view-to]')) button.onclick = () => show(button.dataset.viewTo)
+$('home').onclick = () => show('record')
 $('guide').onclick = () => {
   if (ui.view !== 'record') show('record')
   tour.open()
@@ -290,8 +297,8 @@ $('float').onclick = async () => {
   dulo.float(true)
 }
 $('note-close').onclick = () => note()
-addEventListener('blur', () => document.body.classList.add('behind'))
-addEventListener('focus', () => document.body.classList.remove('behind'))
+addEventListener('blur', () => document.body.classList.add('inactive'))
+addEventListener('focus', () => document.body.classList.remove('inactive'))
 addEventListener('pagehide', save)
 addEventListener('keydown', (event) => {
   const { key, ctrlKey, metaKey, altKey, shiftKey } = event

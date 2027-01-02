@@ -8,7 +8,8 @@ import { cornersOf, sidesOf } from './shapes.js'
 
 const ALLOW =
   'macOS asks before an app may record the screen. Switch Dulo on under Privacy & Security, Screen & System Audio Recording. ' +
-  'Then restart Dulo: macOS tells an app only at its start that it may.'
+  'Then restart Dulo: macOS tells an app only at its start that it may. ' +
+  'Is Dulo switched on already, but it does not work after an update? Remove it from the list with the minus button, then add it again.'
 const ALLOWED = 'Screen recording is allowed now. If your screen stays black in a video, restart Dulo.'
 const HEARD = 0.08 // a level above this is a sound
 const SILENT = 6000 // milliseconds without one before Dulo asks
@@ -16,6 +17,7 @@ const KEPT = 'dulo.section' // where the browser keeps which section was open
 const LEFT = ['welcome', 'encoder', 'chipFailed', 'looks', 'notes'] // what "Reset settings" leaves alone: what nobody chose, and what somebody made
 const STAYS = 'Your videos, their folder, the looks you kept, your notes, your shortcuts and your Google account stay.'
 const LOOKS = [['dark', 'Dark'], ['light', 'Light'], ['system', 'As the system']]
+const GLASS = [['black', 'Black'], ['aurora', 'Aurora'], ['spatial', 'Spatial'], ['daylight', 'Daylight']]
 const HOURS = [[1, '1 hour'], [24, '24 hours'], [168, '7 days'], [0, 'Never']]
 const SHORTCUTS = {
   keys: ['Start and stop', 'record recording begin end'],
@@ -88,6 +90,7 @@ function openSettings(ui) {
   const mac = ui.info.platform === 'darwin'
   const page = document.querySelector('[data-in="settings"]')
   const signedIn = () => ui.info.drive === 'signed-in'
+  const inBucket = () => signedIn() && ui.info.provider === 's3'
 
   const LIST = [
     { id: 'general', name: 'General', sign: 'sliders', words: 'app window theme', fill: general },
@@ -115,9 +118,25 @@ function openSettings(ui) {
       const input = make('input', { type: 'radio', name, value, onchange: () => ui.change({ look: value }) })
       looks.append(make('label', {}, input, make('span', {}, shots), words))
     }
-    keep(() => looks.querySelectorAll('input').forEach((input) => (input.checked = input.value === ui.settings.look)))
     const look = line({ name: 'Appearance', key: 'look', words: 'dark light system theme look black white colour mode' }, looks)
     look.classList.add('tall', 'bare')
+    keep(() => {
+      look.disabled = ui.settings.glass === 'daylight' // see kit.css. What was chosen comes back with another glass
+      looks.querySelectorAll('input').forEach((input) => (input.checked = input.value === (look.disabled ? 'light' : ui.settings.look)))
+    })
+
+    const glasses = make('div', { className: 'behind looks glasses', role: 'radiogroup', ariaLabel: 'Glass background' })
+    for (const [value, words] of GLASS) {
+      const shot = make('i', { className: `glass-${value}` }, make('i'), make('i'), make('i'), make('i'))
+      const input = make('input', { type: 'radio', name: 'glass', value, onchange: () => ui.change({ glass: value }) })
+      glasses.append(make('label', {}, input, make('span', {}, shot), words))
+    }
+    keep(() => glasses.querySelectorAll('input').forEach((input) => (input.checked = input.value === ui.settings.glass)))
+    const glass = line(
+      { name: 'Glass background', hint: 'Choose the frosted glass backdrop behind Dulo’s panels', key: 'glass', words: 'glass frosted liquid blur background black aurora spatial daylight apple' },
+      glasses
+    )
+    glass.classList.add('tall')
 
     const path = make('bdi')
     const folder = line(
@@ -131,7 +150,7 @@ function openSettings(ui) {
     })
 
     return [
-      group({ name: 'Appearance', resets: false }, look),
+      group({ name: 'Appearance', resets: false, note: ({ glass }) => glass === 'daylight' && 'Daylight is always light. Choose another glass for a dark window.' }, look, glass),
       group(
         { name: 'Start and close', resets: false },
         toggle({ key: 'login', name: 'Open Dulo when the computer starts', words: 'login autostart startup boot launch' }),
@@ -183,6 +202,7 @@ function openSettings(ui) {
 
   // Shortcuts
 
+  const NOT_TAKEN = mac ? 'macOS or another app does not allow these keys. Choose others, with Command or Control.' : 'Another app uses these keys. Choose others.'
   let waiting // the name of the shortcut that waits for new keys
   const said = {} // name -> why the keys somebody wanted were not taken
   let drawKeys = () => {}
@@ -209,7 +229,7 @@ function openSettings(ui) {
         set.title = asks ? 'Escape leaves them as they are' : 'Change these keys'
         set.replaceChildren(...(asks ? ['Press the new keys'] : writeKeys(keys, mac, 'kbd')))
         back.hidden = keys === KEYS[name]
-        say(says, said[name] ?? (name === 'keys' && !asks && !ui.info.startsWithKeys ? 'Another app uses these keys. Choose others.' : ''))
+        say(says, said[name] ?? (name === 'keys' && !asks && !ui.info.startsWithKeys ? NOT_TAKEN : ''))
       }
       allBack.hidden = all.every(({ back }) => back.hidden)
     }
@@ -251,7 +271,7 @@ function openSettings(ui) {
     const name = waiting
     end()
     delete said[name]
-    if (name === 'keys') dulo.setKeys(name, ui.settings.keys).catch(console.error) // takes the old ones again
+    dulo.setKeys(name, ui.settings[name]).catch(console.error) // the keys for Start work again
     drawKeys()
   }
 
@@ -259,27 +279,34 @@ function openSettings(ui) {
     const name = waiting
     const why = await dulo.setKeys(name, keys).catch(ui.plain)
     if (waiting !== name) return
-    said[name] = why ? `${why} Try others.` : undefined
-    if (!why) {
+    if (why) {
+      said[name] = why.includes('others') ? why : `${why} Try others.`
+      dulo.setKeys(name, '').catch(console.error) // it still waits, but main.js has taken the keys for Start back
+    } else {
       end()
+      delete said[name]
       ui.change({ [name]: keys })
     }
     drawKeys()
   }
 
-  /** Answers whether main.js took them. */
   async function put(name, keys) {
     stop()
     const why = await dulo.setKeys(name, keys).catch(ui.plain)
     said[name] = why || undefined
     if (!why) ui.change({ [name]: keys })
     drawKeys()
-    return !why
   }
 
   async function resetKeys() {
-    // Twice, because one can only go back when another has let go of its keys.
-    for (const _ of [1, 2]) for (const name in KEYS) if (ui.settings[name] !== KEYS[name]) await put(name, KEYS[name])
+    stop()
+    try {
+      const refused = await dulo.resetKeys() // together, because two can have the keys of each other
+      for (const name in KEYS) said[name] = refused[name]
+      drawKeys()
+    } catch (error) {
+      ui.note(ui.plain(error))
+    }
   }
 
   // Google Drive, own storage, about
@@ -305,7 +332,8 @@ function openSettings(ui) {
         hours,
         toggle({
           key: 'preupload', name: 'Have the link ready sooner', words: 'upload early faster prepare send before',
-          hint: 'Every new video goes to your own storage as soon as it is done. Only you can open it before you make the link.'
+          hint: 'Every new video goes to your own Google Drive as soon as it is done. Only you can open it before you make the link.',
+          when: () => !inBucket(), why: 'Only with Google Drive. Your own storage gets a video when you make its link.'
         }),
         toggle({
           key: 'autoLink',
@@ -323,6 +351,12 @@ function openSettings(ui) {
 
   function about() {
     const logo = make('img', { src: '../assets/icon-small.png', width: 24, height: 24, alt: '' })
+    const leaves = make('span')
+    keep(() => {
+      const early = signedIn() && !inBucket() && ui.settings.preupload
+      const which = early ? 'Every new video, because “Have the link ready sooner” is on, and every video with a link' : 'Only videos with a link'
+      say(leaves, `${which}. They go to your own ${inBucket() ? 'storage' : 'Google Drive'}. Nothing goes to the people who make Dulo.`)
+    })
     return [
       rows(
         'About',
@@ -334,7 +368,7 @@ function openSettings(ui) {
         }),
         line({
           name: 'What leaves this computer', words: 'privacy data internet upload tracking private',
-          hint: 'Only the videos you make a link for. They go to your own Google Drive. Nothing goes to the people who make Dulo.'
+          hint: leaves
         })
       )
     ]
@@ -401,6 +435,7 @@ function openSettings(ui) {
     const asked = field.value.toLowerCase().split(/\s+/).filter(Boolean)
     const has = (text) => asked.every((word) => text.includes(word))
     let found = 0
+    column.querySelectorAll('.later').forEach((one) => one.remove())
     for (const { id, name, words } of sections) {
       if (!asked.length && id !== now && !built.has(id)) continue
       const part = build(id)
@@ -409,10 +444,17 @@ function openSettings(ui) {
       let hits = 0
       for (const one of part.querySelectorAll('.group')) {
         let some = 0
+        let opener // the row whose choice decides whether the ones below it are there
         for (const row of one.querySelectorAll('.rows > *')) {
           const hit = has(`${title} ${one.ariaLabel.toLowerCase()} ${row.dataset.words ?? ''}`)
+          const { why } = row.dataset
           row.classList.toggle('miss', !hit)
-          if (hit && !row.hidden) some++
+          if (!why) opener = row
+          if (!hit) continue
+          some++
+          if (!asked.length || !why) continue
+          opener.classList.remove('miss')
+          if (row.hidden) row.before(make('p', { className: 'later' }, make('b', { textContent: row.querySelector('.name').firstChild.data }), ` ${why}`))
         }
         one.classList.toggle('miss', !some)
         hits += some
@@ -477,7 +519,10 @@ function openSettings(ui) {
       if (typeof detail === 'string' && tabs.has(detail)) open(detail)
       else draw()
     },
-    changed: noNever
+    changed() {
+      noNever()
+      if (field.value && ui.view === 'settings') draw() // a row can have come or gone
+    }
   }
 }
 

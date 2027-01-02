@@ -18,6 +18,7 @@ let own = [] // the person's own pictures: { id, url }
 
 export function openKit(it) {
   ui = it
+  keep(() => { document.documentElement.dataset.glass = ui.settings.glass })
   loadDevices()
   loadOwn()
   navigator.mediaDevices.addEventListener('devicechange', loadDevices)
@@ -62,7 +63,7 @@ export const say = (element, text) => element.textContent === text || (element.t
 // Rows. What all of them can have:
 //   key    the setting
 //   name   what stands there; hint: one more sentence, only if the name does not say it; words: more words for the search
-//   only   (settings) => whether it is there at all: for rows that belong to a choice above them
+//   only   (settings) => whether it is there at all: for rows that belong to a choice above them. why: what brings it back
 //   when   (settings) => whether it does something now; why: what the person reads when it does not
 //   tall   the control gets the whole width, below its name; bare: the name is only for screen readers
 
@@ -70,14 +71,16 @@ function row({ key, name, hint, words = '', only, when, why, tall, bare }, kind,
   const id = `row${++count}`
   const target = control.matches('input, select, textarea') ? control : undefined
   if (target) target.id = id
-  const label = make(target ? 'label' : 'span', { className: 'name', ...(target && { htmlFor: id }) }, name, hint && make('small', { textContent: hint }))
+  const says = (hint || (when && why)) && make('small')
+  const label = make(target ? 'label' : 'span', { className: 'name', ...(target && { htmlFor: id }) }, name, says)
   const element = make('fieldset', { className: ['row', kind, tall && 'tall', bare && 'bare'].filter(Boolean).join(' '), role: 'presentation' }, label, control)
-  Object.assign(element.dataset, { key: key ?? '', words: `${name} ${hint ?? ''} ${words}`.toLowerCase() })
+  Object.assign(element.dataset, { key: key ?? '', words: `${name} ${hint ?? ''} ${words}`.toLowerCase(), ...(only && { why }) })
   keep(() => {
     const useful = !when || when(ui.settings)
     element.hidden = Boolean(only) && !only(ui.settings)
     element.disabled = !useful
     element.title = (useful ? hint : why) ?? ''
+    if (says) say(says, element.title)
     draw?.()
   })
   return element
@@ -245,6 +248,7 @@ const LOOKS = [
   { name: 'Phone', set: { ...FACE, back: 'dusk', padding: 5, corners: 18, shade: 60, ratio: '9:16', faceSize: 420, faceX: 0.5 } }
 ]
 const MOST = 12 // as in settings.js
+let picked // the place of the look that was chosen or kept at last: two can have the same settings, and only one is marked
 
 const back = (value) => (value.startsWith('#') ? value : `url("${value.startsWith('own:') ? own.find(({ id }) => id === value)?.url : `../assets/backgrounds/small/${value}.webp`}")`)
 
@@ -284,7 +288,10 @@ export function looks() {
   let screen // the picture that is in them
 
   const tile = ({ name: called, set }, i) => {
-    const input = make('input', { type: 'radio', name, ariaLabel: called, onchange: () => ui.change(set) })
+    const input = make('input', { type: 'radio', name, ariaLabel: called, onchange: () => {
+      picked = i
+      ui.change(set)
+    } })
     if (i < LOOKS.length) return make('label', {}, input, sketch(set), called)
     const at = i - LOOKS.length
     const field = make('input', { className: 'called', value: called, maxLength: 30, ariaLabel: 'Name of this look', spellcheck: false, autocomplete: 'off' })
@@ -303,6 +310,7 @@ export function looks() {
     const names = mine().map((one) => one.name)
     let number = 1
     while (names.includes(`My look ${number}`)) number++
+    picked = LOOKS.length + mine().length
     ui.change({ looks: [...mine(), { name: `My look ${number}`, set: Object.fromEntries(LOOK.map((key) => [key, ui.settings[key]])) }] })
     box.lastElementChild.querySelector('.called').select()
   }
@@ -331,7 +339,9 @@ export function looks() {
     keepOne.disabled = mine().length >= MOST
     const picture = ui.source?.picture
     if (picture && picture !== screen) box.style.setProperty('--screen', `url("${(screen = picture)}")`)
-    box.querySelectorAll('input[type=radio]').forEach((input, i) => (input.checked = Object.entries(all[i].set).every(([key, value]) => ui.settings[key] === value)))
+    const fits = all.map(({ set }) => Object.entries(set).every(([key, value]) => ui.settings[key] === value))
+    const marked = fits[picked] ? picked : fits.indexOf(true)
+    box.querySelectorAll('input[type=radio]').forEach((input, i) => (input.checked = i === marked))
   })
   return element
 }

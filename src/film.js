@@ -45,13 +45,17 @@ export async function pictureAt(video, time) {
 /** "0:03.4" */
 const exact = (seconds) => `${clock(Math.round(seconds * 10) * 100)}.${Math.round(seconds * 10) % 10}`
 
-/** known(): the film knows its length and size. drag(): takes the file into another app. cut({ from, to }): saves a shorter one. */
-export function openFilm(ui, { known, drag, cut, broken }) {
+/**
+ * known(): the film knows its length and size. drag(): takes the file into another app. cut({ from, to }): saves a shorter one.
+ * startsOf(): the seconds where a shorter one can start.
+ */
+export function openFilm(ui, { known, drag, cut, broken, startsOf }) {
   const film = make('video', { ariaLabel: 'Your video', draggable: true, preload: 'auto' })
   let url
   let start = 0 // where to go on when it opens
   let from = 0
   let to = 0
+  let starts // where the shorter video can start, undefined until that is known
   let saving = false
 
   // The controls
@@ -137,6 +141,7 @@ export function openFilm(ui, { known, drag, cut, broken }) {
     to = lengthOf()
     drawPosition()
     drawCut()
+    findStarts()
     takeStrip()
     known({ seconds: lengthOf(), width: film.videoWidth, height: film.videoHeight })
   }
@@ -161,6 +166,22 @@ export function openFilm(ui, { known, drag, cut, broken }) {
 
   const isCut = () => from > NEAR || to < lengthOf() - NEAR
 
+  async function findStarts() {
+    const mine = url
+    const found = await startsOf().catch((error) => console.warn('This video cannot be cut:', error))
+    if (mine !== url || !found) return
+    starts = found
+    if (isCut()) setCut(startNear(from), to)
+    else drawCut()
+  }
+
+  /** A shorter video cannot start anywhere, and must not hold anything from before its start. So the page shows only what is possible. */
+  function startNear(seconds) {
+    if (!starts) return seconds
+    const far = (time) => Math.abs(time - seconds)
+    return starts.filter((time) => time <= to - LEAST).reduce((best, time) => (far(time) < far(best) ? time : best), starts[0] ?? 0)
+  }
+
   function setCut(first, last) {
     from = first
     to = last
@@ -173,9 +194,12 @@ export function openFilm(ui, { known, drag, cut, broken }) {
     const cuts = isCut()
     strip.style.setProperty('--from', length ? from / length : 0)
     strip.style.setProperty('--to', length ? to / length : 1)
-    say(stays, cuts ? `${exact(from)} to ${exact(to)} · ${exact(to - from)} stays` : 'Drag the two ends to cut the start and the end')
+    const how = starts?.length === 1 ? 'Drag the right end to cut the end. The start of this video cannot be cut.'
+      : 'Drag the two ends to cut the start and the end. The start moves in steps.'
+    say(stays, cuts ? `${exact(from)} to ${exact(to)} · ${exact(to - from)} stays` : how)
     const had = document.activeElement
     reset.hidden = save.hidden = !cuts
+    save.disabled = !starts
     if (!cuts && [reset, save].includes(had)) handles[0].focus()
     ;[from, to].forEach((value, i) => {
       Object.assign(handles[i], { ariaValueMin: 0, ariaValueMax: length.toFixed(1), ariaValueNow: value.toFixed(1), ariaValueText: exact(value) })
@@ -185,8 +209,10 @@ export function openFilm(ui, { known, drag, cut, broken }) {
   /** Moves one end, and the player shows what is there. */
   function move(last, seconds) {
     film.pause()
-    if (last) setCut(from, Math.min(lengthOf(), Math.max(from + LEAST, seconds)))
-    else setCut(Math.max(0, Math.min(to - LEAST, seconds)), to)
+    if (last) {
+      from = startNear(from) // also without a cut there, a video may not be able to start at 0
+      setCut(from, Math.min(lengthOf(), Math.max(from + LEAST, seconds)))
+    } else setCut(startNear(Math.max(0, Math.min(to - LEAST, seconds))), to)
     go(last ? to : from)
   }
 
@@ -215,7 +241,9 @@ export function openFilm(ui, { known, drag, cut, broken }) {
     handle.onkeydown = (event) => {
       const now = last ? to : from
       const far = event.shiftKey ? 1 : 0.1
-      const next = { ArrowRight: now + far, ArrowUp: now + far, ArrowLeft: now - far, ArrowDown: now - far, Home: 0, End: lengthOf() }[event.key]
+      const [less, more] = last || !starts ? [now - far, now + far]
+        : [starts.findLast((time) => time < now) ?? now, starts.find((time) => time > now) ?? now]
+      const next = { ArrowRight: more, ArrowUp: more, ArrowLeft: less, ArrowDown: less, Home: 0, End: lengthOf() }[event.key]
       if (next === undefined || saving) return
       event.preventDefault()
       move(last, next)
@@ -302,7 +330,7 @@ export function openFilm(ui, { known, drag, cut, broken }) {
       url = next
       start = at
       from = to = 0
-      wanted = undefined
+      starts = wanted = undefined
       canvas.width = 0
       taken = ''
       film.src = url

@@ -36,6 +36,10 @@ Both are copyright The MediaPipe Authors and licensed under the Apache License 2
 
 Packaged Windows and macOS releases include the Electron runtime (`MIT`) and Chromium (`LICENSES.chromium.html`). Electron's own license and Chromium's complete third-party notices are distributed alongside the application executable in `LICENSE.electron.txt` and `LICENSES.chromium.html`.
 
+## Person in the pictures and the film
+
+The person in the pictures of the README and the website, and in the film, is a render made for Dulo from the Blender Studio [Human Base Meshes](https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip) bundle 1.4.1 (CC0). No real person is shown.
+
 ## Icons and colors
 
 ### Phosphor Icons

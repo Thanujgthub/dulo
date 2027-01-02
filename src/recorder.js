@@ -98,8 +98,8 @@ export async function record({ kind, scene, camera, settings, picture, encoder, 
   }
 
   // The capture service of Windows can crash, and a driver can hang. Then they never answer.
-  const inTime = (asked) => {
-    const late = new Promise((_resolve, reject) => setTimeout(reject, 10_000, new Error('no answer')))
+  const inTime = (asked, patience = 10_000) => {
+    const late = new Promise((_resolve, reject) => setTimeout(reject, patience, new Error('no answer')))
     return Promise.race([asked, late]).catch((error) => {
       asked.then(close, () => {}) // should it still come
       throw error
@@ -117,7 +117,8 @@ export async function record({ kind, scene, camera, settings, picture, encoder, 
   const most = kind === 'screen' && Number(settings.quality) ? [MOST[0], Number(settings.quality)] : MOST
   const [wide, high] = scene.upright ? most.toReversed() : most
   const wish = { frameRate: { ideal: fps, max: fps }, cursor: 'always', width: { max: wide }, height: { max: high } }
-  const capture = (withSound) => inTime(navigator.mediaDevices.getDisplayMedia({ video: wish, audio: withSound }))
+  const capture = (withSound, patience) => inTime(navigator.mediaDevices.getDisplayMedia({ video: wish, audio: withSound }), patience)
+  const FIRST = mac ? 60_000 : undefined // a Mac may ask the person before it answers
 
   // One clock for picture and sound, in milliseconds. It stands still during a pause.
   let recorded = 0
@@ -128,7 +129,7 @@ export async function record({ kind, scene, camera, settings, picture, encoder, 
     // The N editions of Windows, sold in Europe, cannot make AAC.
     const aac = works(new AudioSampleSource({ codec: 'aac', bitrate: SOUND_BITRATE }), silence(0))
     const [withSound, mic] = await Promise.all([
-      sound && opening('sound', capture(SOUND)),
+      sound && opening('sound', capture(SOUND, FIRST)),
       settings.mic && opening('mic', inTime(openMicrophone(settings.micId, settings.noise, settings.micAuto)))
     ])
     if (alone && withSound) withSound.getVideoTracks().forEach((track) => track.stop()) // sound only comes with a picture, which nobody needs
@@ -141,7 +142,8 @@ export async function record({ kind, scene, camera, settings, picture, encoder, 
       new Promise((resolve, reject) => {
         setTimeout(reject, patience, new Error('no picture')) // a minimized window sends none
         listen(keep(stream).getVideoTracks()[0], (frame) => {
-          if (released || (since === 0 && shot)) return frame.close()
+          if (released) return frame.close()
+          // Also during the countdown and a pause: a still screen sends nothing new afterwards. Only one is kept, or Windows sends no more.
           shot?.close()
           shot = frame
           fresh = true
@@ -158,7 +160,7 @@ export async function record({ kind, scene, camera, settings, picture, encoder, 
     const wake = async () => {
       for (let i = 0; i < 50 && camera && !camera.picture && !camera.trouble; i++) await moment(100)
     }
-    const display = alone ? undefined : withSound || (await capture(false))
+    const display = alone ? undefined : withSound || (await capture(false, FIRST))
     if (released) return display && close(display) // cancelled
     const [back] = await Promise.all([
       isPicture(settings.back) && picture(settings.back).catch((error) => console.warn('Recording without the background:', error)),
@@ -403,6 +405,7 @@ export async function record({ kind, scene, camera, settings, picture, encoder, 
       },
       resume() {
         since = performance.now()
+        drawn = since + 70 // what was captured during the pause is still on its way
         setDoors()
       },
       get muted() {

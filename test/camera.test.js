@@ -183,10 +183,10 @@ async function watched(t, settings) {
         const [r, g, b] = [data[4 * i], data[4 * i + 1], data[4 * i + 2]]
         all++
         light += (r + g + b) / 3
-        for (let k = 4 * i; k < 4 * i + 3; k++) (along += (data[k] - shut[k]) * (window.home[k] - shut[k])), (long += (window.home[k] - shut[k]) ** 2)
+        for (let k = 4 * i; k < 4 * i + 3; k++) (along += (data[k] - shut[k]) * (window.last[k] - shut[k])), (long += (window.last[k] - shut[k]) ** 2)
         if (Math.abs(y / side - 0.5) < 0.08 && x > 0.04 * side && x < 0.16 * side) {
           rough += Math.abs(g - data[4 * i - 3])
-          wall += Math.abs(g - window.home[4 * i + 1])
+          wall += Math.abs(g - window.last[4 * i + 1])
           steps++
         }
         if (r < 140 || r > 250 || r - g < 25 || g - b < 15) continue
@@ -197,7 +197,7 @@ async function watched(t, settings) {
         right = Math.max(right, x)
       }
       const part = soft ? along / long : 1
-      for (let i = 0; i < data.length; i++) if (far[i >> 2] <= free && i % 4 < 3) change += Math.abs(data[i] - shut[i] - part * (window.home[i] - shut[i]))
+      for (let i = 0; i < data.length; i++) if (far[i >> 2] <= free && i % 4 < 3) change += Math.abs(data[i] - shut[i] - part * (window.last[i] - shut[i]))
       return {
         shown: soft ? Math.round(100 * part) / 100 : shown, change: change / all / 3,
         x: sumX / n / side, y: sumY / n / side, wide: (right - left) / side, light: light / all, rough: steps && rough / steps, wall: steps && wall / steps
@@ -209,7 +209,7 @@ async function watched(t, settings) {
     // it, so each is a mix of the two. `words` says whether there are any on it.
     window.tell = (soft) => {
       const { seen } = window
-      window.home ??= seen.at(-1).data
+      window.last ??= seen.at(-1).data
       const shut = seen.find(({ data }) => data).data
       const known = new Map([[undefined, { shown: 0 }]])
       return seen.map(({ time, words, data }) => {
@@ -472,6 +472,24 @@ describe('the face', { concurrency: 1, timeout: 600_000 }, () => {
     const shown = blue.map((one) => one.toFixed(2)).join()
     assert.ok(blue[0] > 0.9 && blue.at(-1) > 0.9, `the window is not there before and after: ${shown}`)
     assert.ok(blue.some((one) => one < 0.01), `the camera never fills the picture: ${shown}`)
+  })
+
+  test('is the whole camera picture in a video of "Only me" from the floating bar, also with a colour behind you', async (t) => {
+    const film = await filmed('alone')
+    const { app, panel } = await launch(t, { film, faceBack: '#204060', mic: false, sound: false, countdown: 0 })
+    const bar = await float(app, panel)
+    await faceShows(app)
+    const list = bar.getByLabel('What to record')
+    await list.dispatchEvent('pointerenter')
+    await until(() => list.evaluate((list) => list.options.length > 0), 'it can be chosen')
+    await list.selectOption({ label: 'Only me' })
+    await bar.locator('.what').getByText('Only me').first().waitFor()
+    await wait(500)
+    await go(app, panel, bar)
+    await wait(1500)
+    await finish(panel)
+    const [width, height] = await sizeOf(panel)
+    near(width / height, 16 / 9, 0.02)
   })
 
   test('is not in the video while it is hidden, with the keys or the button, and there again afterwards', async (t) => {

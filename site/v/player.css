@@ -1,25 +1,25 @@
-/* The page on which a friend watches. Black, white and neutral greys, like the app: the video is the only colour. */
+/* The page on which a friend watches. Black, white and the cool greys of the app: the video is the only colour. */
 
 :root {
   color-scheme: light dark;
 
   --bg: #fff;
-  --panel: #f6f6f7;
-  --control: #ececef;
-  --line: #dcdce1;
-  --edge: #85858f;
-  --text: #18181b;
-  --soft: #5c5c66;
-  --fill: #18181b;
+  --panel: #f3f5f9;
+  --control: #e6eaf1;
+  --line: #d5dbe6;
+  --edge: #7a8494;
+  --text: #111622;
+  --soft: #3d4656;
+  --fill: #111622;
   --on-fill: #fff;
-  --over: #27272a;
+  --over: #1d2433;
   --shadow: 0 1px 2px #0000000f, 0 16px 40px -20px #0000004d;
   --lift: 0 24px 64px -12px #00000059;
 
-  --stage: #09090b;
-  --on-stage: #f4f4f5;
-  --on-stage-soft: #b4b4bd;
-  --hud: #141417eb;
+  --stage: #050608;
+  --on-stage: #f4f5f8;
+  --on-stage-soft: #b6becb;
+  --hud: #0f1216eb;
   --hud-line: #ffffff26;
   --track: #ffffff40;
   --loaded: #ffffff66;
@@ -35,15 +35,15 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #17171a;
-    --panel: #1f1f23;
-    --control: #2c2c32;
-    --line: #34343b;
-    --edge: #777783;
-    --text: #f4f4f5;
-    --soft: #a6a6b0;
-    --fill: #f4f4f5;
-    --on-fill: #09090b;
+    --bg: #0a0b0e;
+    --panel: #121419;
+    --control: #1f232b;
+    --line: #262b33;
+    --edge: #6d7683;
+    --text: #f4f5f8;
+    --soft: #b6becb;
+    --fill: #f4f5f8;
+    --on-fill: #0a0b0e;
     --over: #fff;
     --shadow: 0 16px 40px -20px #000;
     --lift: 0 24px 64px -12px #000;
@@ -56,15 +56,15 @@
 
 body[data-theater="1"] {
   color-scheme: dark;
-  --bg: #09090b;
-  --panel: #17171a;
-  --control: #2c2c32;
-  --line: #34343b;
-  --edge: #777783;
-  --text: #f4f4f5;
-  --soft: #a6a6b0;
-  --fill: #f4f4f5;
-  --on-fill: #09090b;
+  --bg: #050608;
+  --panel: #0a0b0e;
+  --control: #1f232b;
+  --line: #262b33;
+  --edge: #6d7683;
+  --text: #f4f5f8;
+  --soft: #b6becb;
+  --fill: #f4f5f8;
+  --on-fill: #0a0b0e;
   --over: #fff;
   --shadow: none;
   --lift: 0 24px 64px -12px #000;
@@ -351,14 +351,14 @@ iframe {
   overflow: visible;
   border-radius: 50%;
   background: #fff;
-  fill: #09090b;
-  box-shadow: 0 0 0 5px #09090b, 0 0 0 7px #fff, 0 0 0 8px #09090b66, 0 12px 40px 8px #0006;
+  fill: #0a0b0e;
+  box-shadow: 0 0 0 5px #0a0b0e, 0 0 0 7px #fff, 0 0 0 8px #0a0b0e66, 0 12px 40px 8px #0006;
   transition: scale var(--go) var(--enter), box-shadow var(--go) var(--enter);
   forced-color-adjust: none;
 }
 
 #play:hover svg {
-  box-shadow: 0 0 0 8px #09090b, 0 0 0 10px #fff, 0 0 0 11px #09090b66, 0 12px 40px 8px #0006;
+  box-shadow: 0 0 0 8px #0a0b0e, 0 0 0 10px #fff, 0 0 0 11px #0a0b0e66, 0 12px 40px 8px #0006;
 }
 
 #play:active svg {
@@ -559,7 +559,7 @@ iframe {
   padding: 4px 0;
   border: 1px solid var(--hud-line);
   border-radius: 6px;
-  background: #0f0f12;
+  background: #0f1216;
   color: #fff;
   font-size: 12px;
   text-align: center;
@@ -774,7 +774,7 @@ dialog {
 }
 
 dialog::backdrop {
-  background: #09090b99;
+  background: #0a0b0e99;
 }
 
 dialog h2 {

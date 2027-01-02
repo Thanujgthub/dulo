@@ -1,13 +1,13 @@
 :root {
   color-scheme: light dark;
-  --accent: #1d4ed8;
+  --accent: #111622;
   --on-accent: #fff;
   --bg: #fff;
-  --well: #f0f2f7;
-  --line: #dcdce1;
-  --edge: #85858f;
-  --text: #18181b;
-  --soft: #5f5f6a;
+  --well: #ecf0f7;
+  --line: #d5dbe6;
+  --edge: #7a8494;
+  --text: #111622;
+  --soft: #3d4656;
   --side: clamp(20px, 5vw, 72px);
   --wide: 1320px;
   --gap: clamp(88px, 11vw, 168px);
@@ -15,14 +15,14 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --accent: #86a8ff;
-    --on-accent: #0a1230;
-    --bg: #17171a;
-    --well: #202126;
-    --line: #3a3a42;
-    --edge: #777783;
-    --text: #f4f4f5;
-    --soft: #a6a6b0;
+    --accent: #f4f5f8;
+    --on-accent: #0a0b0e;
+    --bg: #0a0b0e;
+    --well: #12151a;
+    --line: #262b33;
+    --edge: #6d7683;
+    --text: #f4f5f8;
+    --soft: #b6becb;
   }
 }
 
@@ -104,14 +104,14 @@ section {
   padding-block: var(--gap) 0;
 }
 
-/* The logo stands in this light, on the picture that chat apps show too. */
+/* The logo stands in this light, on the picture that chat apps show too: near black with a dark teal glow, as in the app. */
 .night {
-  --accent: #86a8ff;
-  --on-accent: #0a1230;
-  --edge: #7c8dc0;
+  --accent: #f4f5f8;
+  --on-accent: #0a1219;
+  --edge: #6f7d8b;
   --text: #fff;
-  --soft: #b9c8f5;
-  background: radial-gradient(90% 110% at 76% 38%, #1b3482 0%, #122353 42%, #0a1230 100%) #0a1230;
+  --soft: #b6c4d0;
+  background: radial-gradient(90% 110% at 76% 38%, #14323f 0%, #0d1c26 42%, #0a1219 100%) #0a1219;
   color: var(--text);
 }
 
@@ -273,30 +273,28 @@ h1 span {
   color: var(--soft);
 }
 
-/* The start window */
+/* The window of Dulo, as wide as the page, and what it can do in three columns below */
 
 .start {
   display: grid;
-  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
-  align-items: center;
-  gap: 48px clamp(48px, 9vw, 150px);
+  gap: clamp(32px, 4vw, 56px);
+}
+
+.start h2 {
+  max-width: 16em;
 }
 
 /* These float on a real desktop, so they do here. */
 .window {
   border-radius: 12px;
-  box-shadow: 0 0 0 1px var(--line), 0 24px 60px -12px rgb(10 18 48 / 0.28);
+  box-shadow: 0 0 0 1px var(--line), 0 24px 60px -12px rgb(6 14 22 / 0.32);
 }
 
 .start ul {
   display: grid;
-  gap: 28px;
-  margin-top: 40px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px clamp(32px, 4vw, 64px);
   list-style: none;
-}
-
-.start li p {
-  max-width: 32em;
 }
 
 kbd {
@@ -305,19 +303,27 @@ kbd {
   white-space: nowrap;
 }
 
-/* The link */
+/* The link: the window of Dulo and the friend's phone, equally high */
 
 .link {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 0.92fr);
+  grid-template-columns: minmax(0, 2.75fr) minmax(0, 1fr);
+  align-items: start;
   gap: 56px clamp(32px, 4.5vw, 72px);
   margin-top: var(--gap);
   padding-block: clamp(72px, 8vw, 120px);
   background: var(--well);
 }
 
-.link .words p {
-  margin-top: 24px;
+.link .words {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 20px 64px;
+}
+
+.link .words p + p {
+  margin-top: 16px;
 }
 
 figcaption {
@@ -330,9 +336,9 @@ figcaption strong {
 }
 
 .phone {
-  border: 9px solid #0c0d11;
+  border: 9px solid #05070a;
   border-radius: 34px;
-  box-shadow: 0 0 0 1px var(--edge), 0 24px 60px -12px rgb(10 18 48 / 0.28);
+  box-shadow: 0 0 0 1px var(--edge), 0 24px 60px -12px rgb(6 14 22 / 0.32);
 }
 
 /* What it costs */
@@ -342,7 +348,7 @@ figcaption strong {
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
   gap: 56px 64px;
   padding-block: clamp(80px, 9vw, 140px);
-  background: #0a1230;
+  background: radial-gradient(70% 120% at 18% 50%, #123040 0%, #0c1a23 46%, #0a1219 100%) #0a1219;
 }
 
 .free h2 {
@@ -350,7 +356,7 @@ figcaption strong {
 }
 
 .nots {
-  color: #86a8ff;
+  color: #8ed1f5; /* the blue of the logo's circle */
   font-size: clamp(28px, 3.5vw, 48px);
   font-weight: 600;
   line-height: 1.32;
@@ -432,18 +438,13 @@ footer li a {
     align-items: start;
   }
 
-  .link {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .link .words {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
     max-width: 36em;
   }
 
-  .start {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
-    gap: 48px;
+  .start ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -472,18 +473,10 @@ footer li a {
   }
 
   .head,
-  .start,
+  .start ul,
   .free,
   .first .two {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .start .window {
-    max-width: 400px;
-  }
-
-  .start picture {
-    order: 1;
   }
 }
 
@@ -494,10 +487,6 @@ footer li a {
 
   .link {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .link figure {
-    max-width: 368px;
   }
 
   .follow {

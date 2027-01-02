@@ -404,7 +404,7 @@ export function openFace({ settings, load, picture: fetch }) {
   // The part of the camera picture that is needed: what the shape of the face shows, and what every canvas shows.
   function needed(view) {
     const { displayWidth: width, displayHeight: height } = view.frame
-    if (camera.wide) return { x: 0, y: 0, width, height }
+    if (camera.wide || settings.kind === 'camera') return { x: 0, y: 0, width, height }
     const sides = sidesOf(settings.faceShape, 1)
     const shapes = new Set([sides.width / sides.height, ...[...lenses.values()].map(({ shape }) => shape).filter(Boolean)])
     const parts = [...shapes].map((shape) => partOf(view, shape, settings.faceCloser))

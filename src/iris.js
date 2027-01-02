@@ -1,4 +1,4 @@
-// The shutter of the lens in Dulo's sign: nine metal blades that turn out of the way when the camera has its picture.
+// The shutter in front of the camera picture: nine metal blades that turn out of the way when the camera has its picture.
 const BLADES = 9
 const TURN = 1.15 // how far the blades turn while they open, in radians
 const STEP = (2 * Math.PI) / BLADES

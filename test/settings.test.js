@@ -81,6 +81,7 @@ const PLACES = {
   notesSpeed: ['recording', 'slider'],
 
   look: ['General', 'choice', { dark: 'Dark', light: 'Light', system: 'As the system' }],
+  glass: ['General', 'choice', { black: 'Black', aurora: 'Aurora', spatial: 'Spatial', daylight: 'Daylight' }],
   login: ['General', 'switch'],
   closeTo: ['General', 'choice', { quit: 'Quit Dulo', tray: 'Stay ready' }],
   hours: ['Google Drive and links', 'menu', { 1: '1 hour', 24: '24 hours', 168: '7 days', 0: 'Never' }],
@@ -97,8 +98,10 @@ const OTHERS = ['kind', 'looks', 'welcome', 'encoder', 'chipFailed']
 const stored = new WeakMap() // page -> the file where its settings are
 /** What is on the disk, and not only in the page. */
 async function settingsOf(panel) {
-  const text = await readFile(stored.get(panel), 'utf8').catch(() => '{}') // just being replaced
-  return { ...Object.fromEntries(Object.entries(SETTINGS).map(([key, { first }]) => [key, first])), ...JSON.parse(text || '{}') }
+  let now
+  // While this reads, main.js cannot replace the file and writes into it: what is read then can be half of it.
+  await until(async () => (now = await readFile(stored.get(panel), 'utf8').then(JSON.parse).catch(({ code }) => code === 'ENOENT' && {})), 'the settings can be read', 3)
+  return { ...Object.fromEntries(Object.entries(SETTINGS).map(([key, { first }]) => [key, first])), ...now }
 }
 const becomes = (panel, key, value) => until(async () => (await settingsOf(panel))[key] === value, `${key} is ${value}`, 5)
 
@@ -761,8 +764,9 @@ test('the zoom, the light around the pointer and the rings do what their setting
   }
 
   await set(panel, { zoomAt: 'click', zoomBy: 300, zoomStay: 1, zoomSpeed: 'fast', halo: true, haloColour: '#2fa866', clickColour: '#ffd54a' })
-  await click(panel, panel.getByRole('button', { name: 'Show me' }))
   const tall = (picture) => picture.around((r, g, b) => r > 190 && g < 50 && b < 50).height / picture.height
+  await previewed(panel, (now) => Math.abs(tall(now) - 0.1) < 0.008, 'all of it') // the first look takes seconds, and the sample is closer for 1.5 s only
+  await click(panel, panel.getByRole('button', { name: 'Show me' }))
   await previewed(panel, (now) => tall(now) > 2.6 * 0.1, 'the zoom')
   await previewed(panel, (now) => Math.abs(tall(now) - 0.1) < 0.008, 'all of it again')
   const first = await record(app, panel, {
@@ -1227,6 +1231,15 @@ test('six looks come with Dulo, and own ones are kept, named, used again and rem
   await click(panel, looks.getByRole('button', { name: 'Remove this look' }))
   await until(async () => (await settingsOf(panel)).looks.length === 0, 'the look is gone', 5)
   assert.equal((await settingsOf(panel)).padding, 12, 'removing a look changed the video')
+
+  // Two that are the same: the one that was kept or clicked at last is marked.
+  const marked = () => looks.locator('input[type=radio]:checked').evaluateAll((all) => all.map((one) => one.ariaLabel))
+  await click(panel, tileOf(looks, 'Plain').locator(':scope > span'))
+  await isSo(panel, LOOKS.Plain, 'Plain once more')
+  await click(panel, looks.getByRole('button', { name: 'Keep this one' }))
+  assert.deepEqual(await marked(), ['My look 1'])
+  await click(panel, tileOf(looks, 'Plain').locator(':scope > span'))
+  assert.deepEqual(await marked(), ['Plain'])
 })
 
 test('Reset settings brings back the first values but keeps the looks, the keys and the folder, and Undo brings back what was', { timeout: 95_000 }, async (t) => {
@@ -1291,6 +1304,20 @@ test('the search in Settings finds every setting and every shortcut by its name,
   await panel.keyboard.press('Escape')
   assert.equal(await field.inputValue(), '')
   assert.ok(await page.getByRole('tab', { name: 'General', exact: true }).evaluate((tab) => tab.ariaSelected === 'true'))
+
+  // Settings that are away just now are found as well, with what brings them back.
+  for (const [key, value, words, name] of [['back', ['None'], 'padding', 'Space around'], ['halo', false, 'highlight colour', 'Colour of the light']]) {
+    await field.fill('')
+    await choose(panel, key, value, false)
+    await field.fill(words)
+    await page.locator('.later', { hasText: name }).waitFor()
+    assert.ok(await page.locator(`.row[data-key="${key}"]`).isVisible(), `${words} does not lead to ${key}`)
+  }
+  await field.fill('padding')
+  assert.equal(await page.locator('.later').textContent(), 'Space around Choose a background first.')
+  await click(panel, labelled(page.locator('.row[data-key="back"]'), 'Colour'))
+  await page.locator('.row[data-key="padding"]').waitFor()
+  assert.deepEqual([await page.locator('.later').count(), await page.locator('.row[data-key="back"]').isVisible()], [0, true])
 })
 
 test('Appearance, starting with the computer, and closing the window do what they say', { timeout: 95_000 }, async (t) => {
@@ -1309,7 +1336,11 @@ test('Appearance, starting with the computer, and closing the window do what the
   })
   const theme = async () => ({
     ...(await app.evaluate(({ nativeTheme }) => ({ source: nativeTheme.themeSource, system: nativeTheme.shouldUseDarkColors }))),
-    ...(await panel.evaluate(() => ({ dark: matchMedia('(prefers-color-scheme: dark)').matches, ground: getComputedStyle(document.body).backgroundColor })))
+    ...(await panel.evaluate(() => ({
+      dark: matchMedia('(prefers-color-scheme: dark)').matches,
+      ground: getComputedStyle(document.body).backgroundColor,
+      glass: document.documentElement.dataset.glass
+    })))
   })
   for (const look of ['light', 'dark', 'system']) {
     await choose(panel, 'look', look, false)
@@ -1318,8 +1349,33 @@ test('Appearance, starting with the computer, and closing the window do what the
     await until(async () => {
       now = await theme()
       const dark = look === 'system' ? now.system : look === 'dark'
-      return now.source === look && now.dark === dark && now.ground === (dark ? 'rgb(0, 0, 0)' : 'rgb(241, 241, 241)')
+      return now.source === look && now.dark === dark && now.ground === (dark ? 'rgb(10, 11, 14)' : 'rgb(236, 240, 247)')
     }, `the window is ${look}`, 5).catch((error) => assert.fail(`${error.message}: ${JSON.stringify(now)}`))
+  }
+
+  await choose(panel, 'look', 'dark', false)
+  await becomes(panel, 'look', 'dark')
+  const GLASS_GROUNDS = {
+    aurora: 'rgb(7, 9, 18)',
+    spatial: 'rgb(11, 16, 27)',
+    daylight: 'rgb(227, 235, 246)',
+    black: 'rgb(10, 11, 14)'
+  }
+  for (const [glass, expected] of Object.entries(GLASS_GROUNDS)) {
+    await choose(panel, 'glass', glass, false)
+    await becomes(panel, 'glass', glass)
+    let now
+    await until(async () => {
+      now = await theme()
+      return now.glass === glass && now.ground === expected
+    }, `the glass background is ${glass}`, 5).catch((error) => assert.fail(`${error.message}: ${JSON.stringify(now)}`))
+    // Daylight is always light. It says so, offers no look that does nothing, and another glass gives back what was chosen.
+    const row = await rowOf(panel, 'look')
+    const always = glass === 'daylight'
+    assert.equal(await panel.getByText('Daylight is always light. Choose another glass for a dark window.', { exact: true }).isVisible(), always)
+    assert.equal(await row.locator('input:disabled').count(), always ? 3 : 0, `the looks with ${glass}`)
+    assert.equal(await row.locator('input:checked').inputValue(), always ? 'light' : 'dark')
+    assert.equal((await settingsOf(panel)).look, 'dark')
   }
 
   for (const on of [true, false]) {
@@ -1336,7 +1392,7 @@ test('Appearance, starting with the computer, and closing the window do what the
   await close()
   await until(async () => !(await shown()), 'the window goes away', 5)
   assert.deepEqual(await app.evaluate(() => fake.trays.filter((tray) => !tray.destroyed).map((tray) => tray.menu)), [['Open Dulo', 'Record', 'Quit']])
-  await app.evaluate(() => fake.trays.at(-1).click())
+  await app.evaluate(() => fake.trays.at(-1).items.find(({ label }) => label === 'Open Dulo').click())
   await until(shown, 'the window is back', 5)
   await choose(panel, 'closeTo', 'quit', false)
   await becomes(panel, 'closeTo', 'quit')
@@ -1405,7 +1461,8 @@ test('the seven shortcuts are changed on the page Shortcuts, and while recording
     await until(async () => (await set.getAttribute('aria-pressed')) === 'true', `${name} waits for keys`, 3)
     await panel.keyboard.press(keys)
     await becomes(panel, name, keys)
-    assert.ok((await set.getAttribute('aria-label')).endsWith(`${keys.replaceAll('+', ' ')}. Change`), await set.getAttribute('aria-label'))
+    const spoken = (process.env.DULO_AS === 'mac' ? keys.replace('Alt', 'Option') : keys.replace('Control', 'Ctrl')).replaceAll('+', ' ')
+    assert.ok((await set.getAttribute('aria-label')).endsWith(`${spoken}. Change`), await set.getAttribute('aria-label'))
   }
   // Keys that Dulo uses already, and keys without Ctrl or Alt, are not taken. Escape leaves the old ones.
   const zoom = rowFor('keyZoom')
@@ -1416,7 +1473,26 @@ test('the seven shortcuts are changed on the page Shortcuts, and while recording
   await panel.keyboard.press('Escape')
   await until(async () => (await zoom.locator('.set').getAttribute('aria-pressed')) === 'false', 'it does not wait any more', 3)
   assert.equal((await settingsOf(panel)).keyZoom, NEW_KEYS.keyZoom)
-  assert.deepEqual(await taken(app), [NEW_KEYS.keys], 'only the keys for Start and stop are taken while Dulo waits')
+  const starts = (keys, what) => until(async () => JSON.stringify(await taken(app)) === JSON.stringify(keys), what, 3)
+  await starts([NEW_KEYS.keys], 'only the keys for Start and stop are taken while Dulo waits')
+
+  // While somebody chooses, the keys for Start do not record, also after some were refused. However it ends, they work again.
+  for (const [how, leave] of Object.entries({
+    Escape: () => panel.keyboard.press('Escape'),
+    'a click elsewhere': () => click(panel, panel.getByRole('searchbox', { name: 'Search settings' })),
+    'another page': () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((one) => one.getTitle() === 'Dulo').webContents.send('open', 'videos')),
+    'the window losing the keyboard': () => panel.evaluate(() => document.activeElement.blur())
+  })) {
+    if (!(await zoom.isVisible())) await view(panel, 'settings')
+    await click(panel, zoom.locator('.set'))
+    await starts([], 'the keys for Start are free')
+    await panel.keyboard.press(NEW_KEYS.keys)
+    await zoom.getByText('Dulo already uses these keys. Try others.', { exact: true }).waitFor()
+    await starts([], 'they stay free after a refusal')
+    await leave()
+    await starts([NEW_KEYS.keys], `${how} gives them back`)
+  }
+  await view(panel, 'settings')
 
   await press(app, NEW_KEYS.keys)
   const bar = await started(app, panel)
@@ -1438,4 +1514,131 @@ test('the seven shortcuts are changed on the page Shortcuts, and while recording
   await click(panel, panel.locator('[data-in="settings"]').getByRole('button', { name: 'Reset all' }))
   await isSo(panel, KEYS, 'the first keys are back')
   assert.deepEqual(await taken(app), [KEYS.keys])
+})
+
+test('Reset all brings the shortcuts back together, also when two have the keys of each other', { timeout: 95_000 }, async (t) => {
+  const { app, panel } = await open(t, { ...PLAIN, keyPause: KEYS.keyZoom, keyZoom: KEYS.keyPause, keys: 'Control+Alt+R' })
+  await rowOf(panel, 'login')
+  await click(panel, panel.locator('[data-in="settings"]').getByRole('tab', { name: 'Shortcuts', exact: true }))
+  const all = panel.getByRole('button', { name: 'Reset all' })
+  await click(panel, all)
+  await isSo(panel, KEYS, 'the first keys are back')
+  await all.waitFor({ state: 'hidden' })
+  assert.equal(await panel.locator('[data-part="shortcuts"] .error:not(:empty)').count(), 0)
+  assert.deepEqual(await taken(app), [KEYS.keys])
+})
+
+test('on a Mac, refused keys and a permission that an update has broken are explained', { timeout: 95_000 }, async (t) => {
+  const { panel } = await open(t, {
+    ...PLAIN, as: 'mac', welcome: 'screen',
+    stubsExtra: "globalShortcut.register = () => false\nelectron.systemPreferences.getMediaAccessStatus = () => 'denied'\n"
+  })
+  await panel.getByText('Remove it from the list with the minus button, then add it again.').waitFor()
+  await click(panel, panel.locator('[data-step="screen"]').getByRole('button', { name: 'Not now' }))
+  await view(panel, 'settings')
+  await click(panel, panel.locator('[data-in="settings"]').getByRole('tab', { name: 'Shortcuts', exact: true }))
+  const row = panel.locator('[data-in="settings"] .row[data-key="keys"]')
+  const words = 'macOS or another app does not allow these keys. Choose others, with Command or Control.'
+  await row.getByText(words, { exact: true }).waitFor()
+  await click(panel, row.locator('.set'))
+  await panel.keyboard.press('Alt+Shift+K')
+  await row.getByText(words, { exact: true }).waitFor()
+})
+
+test('with the camera off its settings say so, and in the first start the level of the microphone is to be seen', { timeout: 95_000 }, async (t) => {
+  const { panel } = await open(t, { ...PLAIN, kind: 'screen', mic: true, welcome: 'inputs' })
+  const { width, height } = await panel.locator('[data-step="inputs"] .meter').evaluate((one) => one.getBoundingClientRect())
+  assert.ok(width > 200 && height > 4, `the level bar is ${width} x ${height}`)
+  await click(panel, panel.locator('[data-step="inputs"] footer').getByRole('button', { name: 'Start' }))
+  await panel.keyboard.press('Escape') // the guide
+
+  const off = panel.locator('[data-in="record"] aside').getByText('Your camera is off. Switch it on to change these.', { exact: true })
+  await rowOf(panel, 'face', true)
+  assert.deepEqual([await off.count(), await panel.locator('[data-in="record"] aside .row[data-key="faceSize"] input:disabled').count()], [2, 2])
+  await choose(panel, 'face', true)
+  await off.first().waitFor({ state: 'hidden' })
+  assert.equal(await panel.locator('[data-in="record"] aside .row[data-key="faceSize"] input:disabled').count(), 0)
+})
+
+test('Dulo says truly what leaves the computer, and offers the early upload only where it does something', { timeout: 95_000 }, async (t) => {
+  const { app, panel } = await open(t, {
+    ...PLAIN,
+    stubsExtra: `
+      const { ipcMain } = electron
+      const handle = ipcMain.handle.bind(ipcMain)
+      ipcMain.handle = (name, run) => handle(name, name === 'init' ? async (...all) => ({ ...(await run(...all)), ...fake.account }) : run)
+    `
+  })
+  const be = (account) => app.evaluate(({ BrowserWindow }, account) => {
+    fake.account = account
+    BrowserWindow.getAllWindows().find((one) => one.getTitle() === 'Dulo').webContents.send('account')
+  }, account)
+  const leaves = panel.locator('[data-part="about"] .row', { hasText: 'What leaves this computer' }).locator('small')
+  const says = async (words) => {
+    await rowOf(panel, 'login')
+    await click(panel, panel.getByRole('tab', { name: 'About', exact: true }))
+    await until(async () => (await leaves.textContent()) === `${words} Nothing goes to the people who make Dulo.`, words, 5)
+  }
+  await says('Only videos with a link. They go to your own Google Drive.')
+  await be({ drive: 'signed-in', provider: 'drive', who: 'somebody@example.com' })
+  await says('Only videos with a link. They go to your own Google Drive.')
+  await choose(panel, 'preupload', true, false)
+  await says('Every new video, because “Have the link ready sooner” is on, and every video with a link. They go to your own Google Drive.')
+  await be({ drive: 'signed-in', provider: 's3', who: 'bucket' })
+  await says('Only videos with a link. They go to your own storage.')
+  const row = await rowOf(panel, 'preupload')
+  assert.ok(await row.locator('.switch').isDisabled())
+  await row.getByText('Only with Google Drive. Your own storage gets a video when you make its link.', { exact: true }).waitFor()
+})
+
+test('everything can be read in each glass, dark and light: 4.5 to 1 for words, 3 to 1 for signs', { timeout: 95_000 }, async (t) => {
+  const { panel } = await open(t, PLAIN)
+  const all = []
+  for (const scheme of ['dark', 'light']) {
+    await panel.emulateMedia({ colorScheme: scheme })
+    for (const glass of ['black', 'aurora', 'spatial', 'daylight']) {
+      const weak = await panel.evaluate((glass) => {
+        document.documentElement.dataset.glass = glass
+        const style = getComputedStyle(document.documentElement)
+        const pen = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })
+        /** The colour that comes of these, each painted over the one before. */
+        const painted = (...names) => {
+          pen.clearRect(0, 0, 1, 1)
+          for (const name of names) {
+            pen.fillStyle = name.startsWith('#') ? name : style.getPropertyValue(`--${name}`)
+            pen.fillRect(0, 0, 1, 1)
+          }
+          return pen.getImageData(0, 0, 1, 1).data
+        }
+        const light = (colour) => [0.2126, 0.7152, 0.0722].reduce((sum, part, i) => sum + part * ((colour[i] / 255 + 0.055) / 1.055) ** 2.4, 0)
+        const ratio = (...both) => {
+          const [dark, bright] = both.map(light).sort((a, b) => a - b)
+          return (bright + 0.05) / (dark + 0.05)
+        }
+        const grounds = [
+          ['ground'], ['ground', 'panel'], ['ground', 'panel', 'control'], ['ground', 'panel', 'chosen'],
+          ['ground', 'float'], ['ground', 'float', 'above'], ['ground', 'panel', 'above', 'float'], ['#ffffff', 'float', 'control'], ['#101010', 'float', 'control']
+        ]
+        const words = [['text', 4.5], ['second', 4.5], ['third', 4.5], ['bad', 4.5], ['quiet', 3]]
+        const found = []
+        for (const under of grounds) {
+          for (const [one, least] of words) {
+            if (under.includes('chosen') && one !== 'text') continue // what is chosen has the strongest words
+            if (under.includes('float') && under.includes('control') && !['text', 'bad'].includes(one)) continue // the buttons of the bar
+            const got = ratio(painted(...under, one), painted(...under))
+            if (got < least) found.push(`${one} on ${under.join(' + ')}: ${got.toFixed(2)}`)
+          }
+        }
+        for (const name of ['rec', 'red', 'red-hover', 'red-press']) {
+          for (const red of style.getPropertyValue(`--${name}`).match(/#[\da-f]{6}/g)) {
+            const got = ratio(painted('#ffffff'), painted(red))
+            if (got < 4.5) found.push(`white on ${name} ${red}: ${got.toFixed(2)}`)
+          }
+        }
+        return found
+      }, glass)
+      all.push(...weak.map((one) => `${glass}, ${scheme}: ${one}`))
+    }
+  }
+  assert.deepEqual(all, [])
 })

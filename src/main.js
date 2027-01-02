@@ -8,7 +8,7 @@ import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
-import { aboutVideo, cutVideo, finalize, isVideo, listVideos, openPart, recover, renameVideo } from './finalize.js'
+import { aboutVideo, cutVideo, finalize, isVideo, keyTimes, listVideos, openPart, recover, renameVideo } from './finalize.js'
 import { openLinks, saveS3 } from './links.js'
 import { watchPointer, windowWidth } from './pointer.js'
 import {
@@ -113,12 +113,14 @@ let drawing = false
 let fading // the timer that takes the paper away
 let counter // the countdown before a recording
 let job // the recording in progress, from the first line of begin() until its file is closed
+let jobs = 0 // how many there were
 let lastVideo
 let recovering // videos an earlier crash left behind
 let letGo // gives back the keys that start and stop, undefined when another app has them
 const lists = {} // the newest list of each sort of source
 let links // undefined when this copy of Dulo cannot make links
 let quitAfterSaving = false
+let leaving // the timer of leaveIfAsked()
 let quitAfterUpload = false
 let uploadFailed = false // since Dulo asked whether to wait for it
 let tray
@@ -164,12 +166,23 @@ function take(keys, run) {
 // Panel
 
 const preload = path.join(here, 'preload.cjs')
-const ground = () => nativeTheme.shouldUseDarkColors ? '#000000' : '#f1f1f1' // --ground in kit.css
-const caption = () => ({ color: ground(), symbolColor: nativeTheme.shouldUseDarkColors ? '#f5f5f5' : '#141414', height: 48 })
+const isLight = () => settings.glass === 'daylight' || !nativeTheme.shouldUseDarkColors
+const ground = () => {
+  if (settings.glass === 'daylight') return '#e3ebf6'
+  if (!nativeTheme.shouldUseDarkColors) return { black: '#ecf0f7', aurora: '#e8eefb', spatial: '#e6eef8' }[settings.glass] ?? '#ecf0f7'
+  return { black: '#0a0b0e', aurora: '#070912', spatial: '#0b101b' }[settings.glass] ?? '#0a0b0e'
+}
+const caption = () => ({ color: '#00000000', symbolColor: isLight() ? '#111622' : '#f4f5f8', height: 48 })
 
 function theme() {
   panel?.setBackgroundColor(ground())
-  if (build && !mac) panel?.setTitleBarOverlay(caption())
+  if (build && !mac && panel) {
+    try {
+      panel.setTitleBarOverlay(caption())
+    } catch {
+      panel.setTitleBarOverlay({ ...caption(), color: ground() })
+    }
+  }
 }
 
 function openPanel() {
@@ -305,18 +318,17 @@ function fulfil(what) {
 
 function comeForward() {
   if (!panel || goodbye) return
-  quitAfterUpload = quitAfterSaving = false // Dulo is in use again
+  stay()
   closeTray()
-  if (form === 'bar' || job) {
-    if (job?.menu) {
-      job.barWanted = true
-      writeMenu(job)
-    }
-    see()
-    return
-  }
+  if (form === 'bar' || job) return job?.menu ? wantBar(job, true) : see()
   if (form === 'float') changeForm('studio')
   if (!returning) showStudio()
+}
+
+/** Dulo is in use again, so it does not end by itself. */
+function stay() {
+  clearTimeout(leaving)
+  quitAfterUpload = quitAfterSaving = false
 }
 
 function startOrStop() {
@@ -409,11 +421,11 @@ function dressWindows() {
 
 const followSpaces = (window, on) => window.setVisibleOnAllWorkspaces(on, { visibleOnFullScreen: on, skipTransformProcessType: true })
 
-// A Mac uses its menu during screen capture, except while drawing or answering a question, or when the person asks.
+// On a Mac the person can hide the bar with the menu, to keep it out of the video. It is there all the same while they draw, while
+// it asks something, and while the video is saved.
 function see() {
   if (!bar || !readyBar || form === 'studio') return
-  const inMenu = job?.menu && !job.barWanted && !job.said?.asking && !drawing
-  if (inMenu) return bar.hide()
+  if (job?.menu && !job.barWanted && !job.said?.asking && !job.said?.saving && !drawing) return bar.hide()
   if (!bar.isVisible()) bar.showInactive()
   bar.setOpacity(1)
 }
@@ -564,7 +576,7 @@ const notesSpot = () => notesBounds(job?.display ?? panelDisplay(), settings.not
 
 function notesWindow() {
   // Not focusable: the app you explain keeps the keyboard.
-  return page({ title: 'Notes', ...notesSpot(), focusable: false, skipTaskbar: true, minimizable: false, backgroundColor: '#101010' })
+  return page({ title: 'Notes', ...notesSpot(), focusable: false, skipTaskbar: true, minimizable: false, backgroundColor: '#0d0f14' })
 }
 
 function welcomeNotes(window) {
@@ -803,7 +815,7 @@ async function begin({ sourceId, displayId } = {}) {
     throw new Error('Choose what you want to record first.')
   }
   const whole = !camera && Boolean(area || sourceId.startsWith('screen:'))
-  const mine = (job = { sourceId: camera ? undefined : sourceId, whole, area, camera, after: [] })
+  const mine = (job = { id: ++jobs, sourceId: camera ? undefined : sourceId, whole, area, camera, after: [] })
   mine.begun = startJob(mine, displayId)
   try {
     return await mine.begun
@@ -846,7 +858,7 @@ async function startJob(mine, displayId) {
 
   // From here on without a pause, so that whoever ends it finds everything or nothing.
   const { whole, display, after } = mine
-  quitAfterUpload = false // Dulo is in use again
+  stay()
   closeTray()
   const blocker = powerSaveBlocker.start('prevent-display-sleep')
   after.push(() => powerSaveBlocker.stop(blocker))
@@ -873,7 +885,7 @@ async function startJob(mine, displayId) {
   // shape it would be in the wrong place. Then there is none, and the recorder draws the face.
   const seen = whole && !canHide
   const framed = settings.back !== 'none' || settings.ratio !== 'screen'
-  return { spot, area: mine.area, filmed: seen && !framed, faceless: seen && framed, upright: whole && height > width, keys }
+  return { id: mine.id, spot, area: mine.area, filmed: seen && !framed, faceless: seen && framed, upright: whole && height > width, keys }
 }
 
 /** Whether these keys do something in Dulo itself, so nobody needs to see them in the video. */
@@ -896,13 +908,14 @@ async function counted() {
     mine.after.push(() => watching.then((stop) => stop()))
   }
   if (mac && mine.whole) moveToMenu(mine)
-  if (!canHide) await sleep(150) // until the countdown and the bar are out of the picture
+  if (!canHide) await sleep(150) // until the countdown is out of the picture
   if (!mine.end) tell('counted')
 }
 
-async function write(bytes) {
+/** `id` is the one that begin() gave: a late piece of a recording that hung does not get into the next file. */
+async function write(id, bytes) {
   const mine = job
-  if (!mine?.file || mine.end) throw new Error('There is no recording.')
+  if (!mine?.file || mine.end || mine.id !== id) throw new Error('There is no recording.')
   await mine.file.appendFile(new Uint8Array(bytes))
   mine.written = true
 }
@@ -916,8 +929,9 @@ function askToStop(reason) {
 
 /** Before the computer sleeps: a countdown is called off, a recording waits until the person goes on. */
 function hold() {
-  if (job?.written) tell('pause')
-  else askToStop()
+  if (!job?.written) return askToStop()
+  tell('pause')
+  if (job.menu) wantBar(job, true) // it says so
 }
 
 /** Ends a recording, once, whoever asks. Answers with the finished video when it is kept. Throwing away never fails. */
@@ -951,8 +965,8 @@ async function putAway(mine, keep) {
   if (keep) throw new Error('Nothing was recorded.')
 }
 
-// A Mac cannot keep Dulo's windows out of a picture of the whole screen. So the bar goes away while one is recorded, and a
-// menu next to the clock does its work.
+// A Mac cannot keep Dulo's windows out of a picture of the whole screen. So there is a menu next to the clock as well, which does the
+// work of the bar and can hide it.
 
 const trayPicture = path.join(here, '../assets', mac ? 'trayTemplate.png' : 'icon.ico')
 
@@ -962,11 +976,18 @@ function moveToMenu(mine) {
   } catch (error) {
     return console.warn('There is no menu, so the bar stays:', error.message)
   }
+  mine.barWanted = true // a full menu bar or a notch can hide the menu, and then nobody could stop
   mine.after.push(() => {
     mine.menu.destroy()
     mine.menu = undefined
     see()
   })
+  writeMenu(mine)
+  see()
+}
+
+function wantBar(mine, on) {
+  mine.barWanted = on
   writeMenu(mine)
   see()
 }
@@ -977,11 +998,6 @@ function writeMenu(mine) {
   const send = (name, value) => () => {
     tell(name, value)
     writeMenu(mine)
-  }
-  const showBar = () => {
-    mine.barWanted = !mine.barWanted
-    writeMenu(mine)
-    see()
   }
   const line = { type: 'separator' }
   const tick = (label, on, click, visible = true) => ({ label, type: 'checkbox', checked: Boolean(on), click, visible })
@@ -998,7 +1014,7 @@ function writeMenu(mine) {
       line,
       { label: 'Throw away…', click: send('throw') }, // the page asks first
       line,
-      tick('Show the bar', mine.barWanted, showBar)
+      tick('Show the bar (it can be in the video)', mine.barWanted, () => wantBar(mine, !mine.barWanted))
     ])
   )
 }
@@ -1033,8 +1049,14 @@ function mayLeave(quit = false) {
     keepReady()
     return false
   }
-  if (!links) return (goodbye = true)
-  leaveLinks()
+  const busy = links?.sentUploading || unfinished()
+  const dropped = busy ? undefined : links?.drop() // the early copy of a video nobody made a link for
+  // At once when nothing is left to do: after "Quit & Reopen", a Mac opens only an app that quits when it is asked.
+  if (!busy && !dropped) {
+    if (links) syncLoginSweep()
+    return (goodbye = true)
+  }
+  leaveLinks(dropped)
   return false
 }
 
@@ -1047,7 +1069,7 @@ async function keepReady() {
   closeTray()
   tray = new Tray(trayPicture)
   tray.setToolTip('Dulo')
-  tray.on('click', () => want('front'))
+  if (!mac) tray.on('click', () => want('front')) // a Mac opens the menu, and the first line there does this
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open Dulo', click: () => want('front') },
     { label: 'Record', click: startOrStop },
@@ -1065,19 +1087,22 @@ const openAgain = () => app.relaunch({ args: process.argv.slice(1).filter((arg) 
 
 // Google cannot end a link by itself, and without the sign-in Dulo cannot either.
 const owesLinks = () => Boolean(links?.connected && links.needsSweep)
+/** Google has ended the sign-in, and there are links that should close. Only the person can help then. */
+const owed = () => Boolean(links?.owed && !links.connected)
+const unfinished = () => owesLinks() || owed()
 
 /** After a recording: ends Dulo if that was asked for meanwhile. Answers whether it does. */
 function leaveIfAsked() {
   if (!quitAfterSaving) return false
   quitAfterSaving = false
-  const free = !links?.sentUploading && !owesLinks()
+  const free = !links?.sentUploading && !unfinished()
   const close = quitting ? () => app.quit() : () => panel?.close()
   if (free) close()
-  else setTimeout(close, 1000) // the page shows the video first, because Dulo may stay after all
+  else leaving = setTimeout(close, 1000) // the page shows the video first, because Dulo may stay after all
   return free
 }
 
-async function leaveLinks() {
+async function leaveLinks(dropped) {
   syncLoginSweep()
   quitAfterUpload = uploadFailed = false
   if (form === 'float') changeForm('studio')
@@ -1095,13 +1120,13 @@ async function leaveLinks() {
     hurry = response === 1
     if (response === 2 || (!hurry && uploadFailed && !links.sentUploading)) return // the page says what went wrong meanwhile
   }
-  const dropped = links.drop() // a video without a link does not stay on the Drive
+  dropped ??= links.drop() // a video without a link does not stay on the Drive
   if (!hurry && links.sentUploading) {
     quitAfterUpload = true
     uploadFailed = false
     return panel.minimize()
   }
-  if (!hurry && owesLinks()) return waitInTray()
+  if (!hurry && unfinished()) return waitInTray()
   goodbye = true
   panel.hide()
   await Promise.race([dropped, sleep(5000)])
@@ -1132,20 +1157,22 @@ async function waitInTray() {
   closeTray()
   waitingForLinks = true
   const mine = (tray = new Tray(trayPicture)) // when Dulo is opened and closed again meanwhile, there is another one
-  mine.on('click', () => want('front'))
+  if (!mac) mine.on('click', () => want('front')) // as in keepReady()
   hideWindow()
-  for (let told; tray === mine && owesLinks(); await sleep(5000)) {
-    const when = links.closing ? `a link at ${closingTime(links.closing)}` : 'old links when it is online'
+  for (let told; tray === mine && unfinished(); await sleep(5000)) {
+    const signedOut = owed()
+    const when = signedOut ? '' : links.closing ? `a link at ${closingTime(links.closing)}` : 'old links when it is online'
     if (when === told) continue
-    mine.setToolTip(`Dulo closes ${when}`)
+    mine.setToolTip(signedOut ? 'Dulo cannot close your links' : `Dulo closes ${when}`)
     mine.setContextMenu(
       Menu.buildFromTemplate([
-        { label: `Closes ${when}, then quits`, enabled: false },
+        { label: signedOut ? 'Sign in again to close your links' : `Closes ${when}, then quits`, enabled: false },
         { label: 'Open Dulo', click: () => want('front') },
         { label: 'Quit now', click: () => app.exit() }
       ])
     )
-    if (!told && build) mine.displayBalloon({ title: 'Dulo is still on', content: `It closes ${when} and then quits.` })
+    if (build && signedOut) mine.displayBalloon({ title: 'Dulo cannot close your links', content: 'Google has ended the sign-in. Open Dulo and sign in again.' })
+    else if (build && !told) mine.displayBalloon({ title: 'Dulo is still on', content: `It closes ${when} and then quits.` })
     told = when
   }
   if (tray !== mine) return
@@ -1203,7 +1230,8 @@ const accountNow = () => ({
   who: links?.who ?? '',
   name: links?.name ?? '',
   picture: links?.picture ?? '',
-  room: links?.room
+  room: links?.room,
+  owed: owed()
 })
 
 // Google can end the sign-in at any time, and says the mail address later than the page asks.
@@ -1261,23 +1289,38 @@ const PRIVACY = {
   darwin: { camera: `${APPLE}Camera`, microphone: `${APPLE}Microphone`, screen: `${APPLE}ScreenCapture` }
 }
 
-/** Try the new shortcut before releasing the old one. Other recording keys are immediately returned. */
+const NOT_NOW = 'Stop recording before changing shortcuts.'
+const OURS = 'Dulo already uses these keys.'
+const REFUSED = mac ? 'macOS or another app does not allow these keys. Choose others, with Command or Control.' : 'Another app uses these keys.'
+
+function freeStartKeys() {
+  letGo?.()
+  letGo = undefined
+}
+
+/** Changes one shortcut. Without keys, somebody is choosing them: until the next call nothing starts a recording. */
 function setKeys(name, keys) {
   if (!Object.hasOwn(KEYS, name)) return 'Choose a shortcut from the list.'
-  if (job) return 'Stop recording before changing shortcuts.'
   if (keys === '') {
-    if (name === 'keys') {
-      letGo?.()
-      letGo = undefined
-    }
+    if (job) return NOT_NOW
+    freeStartKeys()
     return ''
   }
+  try {
+    return job ? NOT_NOW : putKeys(name, keys)
+  } finally {
+    letGo ??= take(settings.keys, startOrStop)
+  }
+}
+
+/** Try the new shortcut before releasing the old one. Other recording keys are immediately returned. */
+function putKeys(name, keys) {
   const code = shortcut(keys, mac)
   if (!code) return mac ? 'Include Command, Control or Option.' : 'Include Ctrl, Alt or the Windows key.'
-  if (Object.keys(KEYS).some((other) => other !== name && shortcut(settings[other], mac) === code)) return 'Dulo already uses these keys.'
+  if (Object.keys(KEYS).some((other) => other !== name && shortcut(settings[other], mac) === code)) return OURS
   if (name === 'keys' && letGo && code === shortcut(settings.keys, mac)) return ''
   const next = take(keys, startOrStop)
-  if (!next) return 'Another app uses these keys.'
+  if (!next) return REFUSED
   if (name === 'keys') {
     letGo?.()
     letGo = next
@@ -1286,6 +1329,29 @@ function setKeys(name, keys) {
   store()
   tell('settings', { [name]: keys })
   return ''
+}
+
+/** All shortcuts as they were at first. Together, because two that were swapped would wait for each other. Answers why some stay. */
+function resetKeys() {
+  const code = (keys) => shortcut(keys, mac)
+  const back = Object.keys(KEYS).filter((name) => code(settings[name]) !== code(KEYS[name]))
+  if (job) return Object.fromEntries(back.map((name) => [name, NOT_NOW]))
+  freeStartKeys()
+  const stays = {}
+  for (const name of back) {
+    const giveBack = take(KEYS[name], startOrStop)
+    if (giveBack) giveBack()
+    else stays[name] = REFUSED
+  }
+  // One that stays may have the first keys of another. Then that one stays as well.
+  const blocked = (name) => !stays[name] && Object.keys(stays).some((other) => code(settings[other]) === code(KEYS[name]))
+  for (let name; (name = back.find(blocked)); ) stays[name] = OURS
+  const news = Object.fromEntries(back.filter((name) => !stays[name]).map((name) => [name, KEYS[name]]))
+  Object.assign(settings, news)
+  letGo = take(settings.keys, startOrStop)
+  store()
+  tell('settings', news)
+  return stays
 }
 
 // Windows and screens
@@ -1372,10 +1438,8 @@ async function init() {
 function save(changes) {
   const news = fitting(changes)
   Object.assign(settings, news)
-  if ('look' in news) {
-    nativeTheme.themeSource = settings.look
-    theme()
-  }
+  if ('look' in news) nativeTheme.themeSource = settings.look
+  if ('look' in news || 'glass' in news) theme()
   if (['faceX', 'faceY', 'faceShape', 'faceSize', 'kind'].some((key) => key in news)) seatFace()
   store()
   if ('login' in news) syncLoginSweep()
@@ -1436,6 +1500,7 @@ const api = {
   openPrivacy: (kind) => shell.openExternal(PRIVACY[process.platform][kind]),
 
   setKeys,
+  resetKeys,
   async pickFolder() {
     const { filePaths } = await ask('showOpenDialog', { defaultPath: settings.folder, properties: ['openDirectory', 'createDirectory'] })
     if (filePaths[0]) {
@@ -1480,6 +1545,7 @@ const api = {
     links?.renamed?.(file, renamed)
     return path.basename(renamed)
   },
+  keyTimes: async (name) => keyTimes(await videoThere(name)),
   async cut({ name, from, to }) {
     return aboutVideo(await cutVideo(await videoThere(name), from, to))
   },
@@ -1526,7 +1592,7 @@ const api = {
     await reopenLinks()
     return init()
   },
-  share: ({ name, hours }) => links.share(videoPath(name), hours).finally(syncLoginSweep),
+  share: async ({ name, hours }) => links.share(await videoThere(name), hours).finally(syncLoginSweep),
   extend: ({ id, hours }) => links.extend(id, hours).finally(syncLoginSweep),
   unshare(id) {
     quitAfterUpload = false
@@ -1585,7 +1651,7 @@ function menu() {
         { type: 'separator' },
         { label: 'Settings…', accelerator: 'CommandOrControl+,', click: () => want('settings') },
         { type: 'separator' },
-        { role: 'hide' },
+        { label: 'Hide Dulo', accelerator: 'CommandOrControl+H', click: () => job || app.hide() }, // the bar has to stay
         { role: 'hideOthers' },
         { role: 'unhide' },
         { type: 'separator' },
@@ -1657,7 +1723,7 @@ async function start() {
   await swept
   await recovering // quitting now could cut a rescued video short
   if (panel) return // opened meanwhile
-  if (owesLinks()) waitInTray()
+  if (unfinished()) waitInTray()
   else leaveNow()
 }
 

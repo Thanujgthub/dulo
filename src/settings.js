@@ -104,6 +104,7 @@ export const SETTINGS = {
 
   // App
   look: of('dark', 'system', 'light', 'dark'),
+  glass: of('black', 'black', 'aurora', 'spatial', 'daylight'),
   login: off, // opens Dulo when the computer starts
   closeTo: of('quit', 'quit', 'tray'),
   welcome: of(undefined, undefined, 'hello', 'inputs', 'screen', 'tour', 'done')

@@ -10,7 +10,9 @@ const BRIGHT = ['#ffffff', '#ffd54a', '#ff5a5f', '#e93d9a', '#8e5cf0', '#3d63dd'
 
 const noScreen = ({ kind }) => kind === 'camera' && 'There is no screen in this video.'
 const noPointer = (settings) => noScreen(settings) || (mac && settings.kind === 'window' && 'A Mac does not tell where the pointer is in one window.')
-const hasBack = { only: ({ back }) => back !== 'none' }
+const noFace = ({ face }) => !face && 'Your camera is off. Switch it on to change these.'
+const hasBack = { only: ({ back }) => back !== 'none', why: 'Choose a background first.' }
+const withKeys = { only: ({ showKeys }) => showKeys, why: 'Switch on “Show shortcuts” first.' }
 
 function screen() {
   return [
@@ -46,7 +48,7 @@ export const behindYou = () =>
         ['wall', 'Wallpaper', `${BEHIND}wall.webp`], ['colour', 'Colour', `${BEHIND}colour.webp`], ['own', 'Own picture', `${BEHIND}own.webp`]
       ]
     }),
-    slider({ key: 'faceBlur', name: 'Blur', unit: '%', only: ({ faceBack }) => faceBack === 'blur', words: 'strength background' })
+    slider({ key: 'faceBlur', name: 'Blur', unit: '%', only: ({ faceBack }) => faceBack === 'blur', why: 'Choose “Blur” first.', words: 'strength background' })
   )
 
 function camera() {
@@ -58,20 +60,20 @@ function camera() {
     ),
     behindYou(),
     group(
-      { name: 'Shape and place', idle: ({ kind }) => kind === 'camera' && 'In this video you fill the whole picture.' },
+      { name: 'Shape and place', idle: (settings) => (settings.kind === 'camera' ? 'In this video you fill the whole picture.' : noFace(settings)) },
       shapes({
         key: 'faceShape', name: 'Shape', bare: true, words: 'circle round square wide tall upright rectangle',
         options: [['circle', 'Circle', 18, 18, 9], ['square', 'Square', 17, 17, 3], ['wide', 'Wide', 24, 13.5, 3], ['tall', 'Tall', 13.5, 18, 3]]
       }),
-      slider({ key: 'faceRound', name: 'Corners', unit: '%', only: ({ faceShape }) => faceShape !== 'circle', words: 'round rounded radius' }),
+      slider({ key: 'faceRound', name: 'Corners', unit: '%', only: ({ faceShape }) => faceShape !== 'circle', why: 'Choose another shape than the circle first.', words: 'round rounded radius' }),
       slider({ key: 'faceSize', name: 'Size', unit: ' px', words: 'bigger smaller large' }),
       places({ name: 'Place', hint: 'Or drag yourself in the preview on the page Record', words: 'position corner left right top bottom move' }),
       slider({ key: 'faceShade', name: 'Shadow', unit: '%' }),
       slider({ key: 'faceRing', name: 'Ring', unit: '%', words: 'border frame outline' }),
-      colours({ key: 'faceRingColour', name: 'Colour of the ring', list: ['#ffffff', '#000000', ...BRIGHT.slice(1, -1)], only: ({ faceRing }) => faceRing > 0, words: 'border' })
+      colours({ key: 'faceRingColour', name: 'Colour of the ring', list: ['#ffffff', '#000000', ...BRIGHT.slice(1, -1)], only: ({ faceRing }) => faceRing > 0, why: 'Give the ring a width first.', words: 'border' })
     ),
     group(
-      { name: 'Camera picture' },
+      { name: 'Camera picture', idle: (settings) => settings.kind !== 'camera' && noFace(settings) },
       slider({ key: 'faceCloser', name: 'Closer', unit: '×', per: 100, digits: 2, words: 'zoom crop' }),
       toggle({ key: 'follow', name: 'Keep me in the middle', hint: 'The picture follows you when you move', words: 'centre center stage track face' }),
       toggle({ key: 'faceShrink', name: 'Smaller while zoomed in', hint: 'So you never cover what you show', words: 'shrink zoom cover hide' }),
@@ -112,9 +114,9 @@ function zoom({ demo, info } = {}) {
     group(
       { name: 'Pointer', idle: noPointer },
       toggle({ key: 'halo', name: 'Light around it', hint: 'A soft circle that goes with the pointer', words: 'highlight spotlight mouse cursor' }),
-      colours({ key: 'haloColour', name: 'Colour of the light', list: BRIGHT, only: ({ halo }) => halo, words: 'highlight' }),
+      colours({ key: 'haloColour', name: 'Colour of the light', list: BRIGHT, only: ({ halo }) => halo, why: 'Switch on “Light around it” first.', words: 'highlight' }),
       toggle({ key: 'clicks', name: 'Rings on clicks', hint: 'A short ring where you click', words: 'mouse click effect highlight' }),
-      colours({ key: 'clickColour', name: 'Colour of the rings', list: BRIGHT, only: ({ clicks }) => clicks, words: 'click' })
+      colours({ key: 'clickColour', name: 'Colour of the rings', list: BRIGHT, only: ({ clicks }) => clicks, why: 'Switch on “Rings on clicks” first.', words: 'click' })
     ),
     group(
       { name: 'Drawing', idle: noScreen },
@@ -123,8 +125,8 @@ function zoom({ demo, info } = {}) {
     info?.seesKeys && group(
       { name: 'Pressed keys', idle: noScreen },
       toggle({ key: 'showKeys', name: 'Show shortcuts', hint: 'Such as Ctrl + C, for a moment. Never what you type.', words: 'keyboard keystrokes hotkey display' }),
-      segment({ key: 'showKeysSize', name: 'Size', options: [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']], only: ({ showKeys }) => showKeys, words: 'shortcuts bigger smaller' }),
-      segment({ key: 'showKeysPlace', name: 'Place', options: [['bottom', 'Bottom'], ['top', 'Top']], only: ({ showKeys }) => showKeys, words: 'shortcuts position' })
+      segment({ key: 'showKeysSize', name: 'Size', options: [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']], ...withKeys, words: 'shortcuts bigger smaller' }),
+      segment({ key: 'showKeysPlace', name: 'Place', options: [['bottom', 'Bottom'], ['top', 'Top']], ...withKeys, words: 'shortcuts position' })
     )
   ]
 }

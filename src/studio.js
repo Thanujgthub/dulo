@@ -243,12 +243,7 @@ export function openStudio(ui) {
 
   const keys = make('span', { className: 'keys' })
   const clock = button({ sign: 'timer', name: '3 s', look: 'plain' })
-  const record = make(
-    'button',
-    { className: 'record', onclick: ui.start },
-    make('span', {}, make('img', { src: '../assets/shutter-ring.png', alt: '' }), make('img', { src: '../assets/shutter-dome.png', alt: '' })),
-    'Record'
-  )
+  const record = make('button', { className: 'record', onclick: ui.start }, make('span', { ariaHidden: 'true' }, make('i')), 'Record')
 
   // The settings beside the preview
 
@@ -314,7 +309,9 @@ export function openStudio(ui) {
     const sound = 160_000
     const minutes = Math.floor((free * 8) / (detailOf(made ?? { width: 1920, height: 1080 }, ui.settings).bitrate + sound) / 60)
     const bad = minutes < LOW ? `Your disk has room for about ${minutes} more ${minutes === 1 ? 'minute' : 'minutes'}` : (kind !== 'camera' && ui.camera?.trouble?.text) || ui.ear?.trouble?.text
-    say(tip, bad || (seen && kind !== 'camera' && ui.settings.face ? 'Drag yourself to where you want to be' : ''))
+    // Only the system of Windows can keep the bar out of the picture.
+    const barSeen = mac && ['screen', 'area'].includes(kind) && 'The bar can be in the video. To hide it, use Dulo’s menu next to the clock.'
+    say(tip, bad || barSeen || (seen && kind !== 'camera' && ui.settings.face ? 'Drag yourself to where you want to be' : ''))
     tip.classList.toggle('error', Boolean(bad))
   }
 
@@ -348,7 +345,9 @@ export function openStudio(ui) {
     }
 
     const { startsWithKeys } = ui.info
-    keys.title = startsWithKeys ? 'These keys start and stop a recording from anywhere' : 'Another app uses the start keys. Choose others in Settings.'
+    keys.title = startsWithKeys ? 'These keys start and stop a recording from anywhere'
+      : mac ? 'macOS or another app does not allow the start keys. Choose others in Settings, with Command or Control.'
+      : 'Another app uses the start keys. Choose others in Settings.'
     keys.hidden = !startsWithKeys
     keys.replaceChildren(...writeKeys(starts, mac, 'kbd'))
     clock.lastChild.textContent = countdown ? `${countdown} s` : 'Off'
@@ -403,11 +402,13 @@ export function openStudio(ui) {
       ]
     },
     choose({ kind, id }) {
-      const prevDisplay = source()?.displayId ?? sources[0]?.displayId
-      if (kind !== ui.settings.kind) ui.change({ kind })
+      const display = source()?.displayId ?? sources[0]?.displayId // a window has none
+      const other = kind !== ui.settings.kind
+      if (other) ui.change({ kind })
       if (id) picked = id
       redraw()
-      if (kind === 'area') chooseArea(prevDisplay)
+      if (kind === 'area') display ? chooseArea(display) : load().then(() => ui.settings.kind === 'area' && chooseArea())
+      else if (!other && id && !source()) load() // it is newer than the list
     },
     show(view) {
       if (view !== 'record') return

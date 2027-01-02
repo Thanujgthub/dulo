@@ -2,12 +2,17 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { open, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, open, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import http from 'node:http'
 import path from 'node:path'
 import { describe, test } from 'node:test'
 import { setTimeout as wait } from 'node:timers/promises'
 import electron from 'electron'
 import { EncodedPacketSink, FilePathSource, Input, MP4 } from 'mediabunny'
+import { chromium } from 'playwright-core'
+import { cutVideo, finalize, keyTimes } from '../src/finalize.js'
+import { firsts } from '../src/settings.js'
+import { fakeGoogle } from './fake-google.js'
 import {
   begin, button, finish, flip, folderFor, launch, look, movingFace, near, note, openTarget, press, quietThenLoud, root, saved, says, started,
   until, videoIn
@@ -1333,5 +1338,266 @@ describe('sound settings', { concurrency: Number(process.env.DULO_TESTS) || 3, t
 
     const [noiseOff, noiseOn] = await measurePair(steadyNoise, { micAuto: false, noise: false }, 'Less noise')
     assert.ok(noiseOn.rms < noiseOff.rms * 0.7, `noise reduction did not quiet steady noise: off=${noiseOff.rms.toFixed(4)} on=${noiseOn.rms.toFixed(4)}`)
+  })
+})
+
+// recorder.js by itself in a browser. The "screen" is a drawn one, which sends a picture only when it changes, as a real one does.
+async function drawnScreen(t, platform = 'Win32') {
+  const server = http.createServer(async ({ url }, response) => {
+    if (url === '/') return response.setHeader('content-type', 'text/html').end('<!doctype html><title>Test</title>')
+    const file = path.join(root, path.normalize(url))
+    if (!['src', 'node_modules'].some((name) => file.startsWith(path.join(root, name, path.sep)))) return response.writeHead(404).end()
+    response.setHeader('content-type', 'text/javascript').end(await readFile(file))
+  })
+  await once(server.listen(0, '127.0.0.1'), 'listening')
+  t.after(() => server.close())
+  const browser = await chromium.launch({
+    channel: process.platform === 'win32' ? 'msedge' : 'chrome', headless: true, args: ['--autoplay-policy=no-user-gesture-required']
+  })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  await page.addInitScript((platform) => Object.defineProperty(Navigator.prototype, 'platform', { get: () => platform }), platform)
+  await page.goto(`http://127.0.0.1:${server.address().port}/`)
+  await page.evaluate((settings) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 640, height: 360 })
+    const pen = canvas.getContext('2d')
+    const bytes = []
+    const stop = new AbortController()
+    let track
+    let there
+    const opened = new Promise((done) => (there = done))
+    const show = (colour) => {
+      pen.fillStyle = colour
+      pen.fillRect(0, 0, 640, 360)
+      track?.requestFrame()
+    }
+    window.dulo = {
+      show, bytes, stop, opened, // the first picture was sent
+      nap: (ms) => new Promise((done) => setTimeout(done, ms)),
+      async record({ colour, sound, question, more }) {
+        navigator.mediaDevices.getDisplayMedia = async () => {
+          if (question) return new Promise(() => {}) // the person has not answered it yet
+          const stream = canvas.captureStream(0)
+          ;[track] = stream.getVideoTracks()
+          if (sound) stream.addTrack(sound)
+          setTimeout(() => (show(colour), there()), 200)
+          return stream
+        }
+        const { record } = await import('/src/recorder.js')
+        return record({
+          kind: 'screen', scene: {}, picture() {}, encoder: 'software', ready: Promise.resolve(), signal: stop.signal, onEnd() {},
+          settings: { ...settings, face: false, mic: false, sound: Boolean(sound), back: 'none', zoom: false },
+          write: async (piece) => void bytes.push(new Uint8Array(piece)),
+          ...more
+        })
+      },
+      /** The colour of all pictures, and with `tones` how loud each of them is at its loudest, wherever that is in the file. */
+      async look(text, tones = []) {
+        const { AudioSampleSink, BufferSource, Input, MP4, VideoSampleSink } = await import('/node_modules/mediabunny/dist/bundles/mediabunny.min.mjs')
+        const source = text ? Uint8Array.from(atob(text), (c) => c.charCodeAt(0)) : new Uint8Array(await new Blob(bytes).arrayBuffer())
+        const input = new Input({ source: new BufferSource(source), formats: [MP4] })
+        const small = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true })
+        const pictures = []
+        for await (const sample of new VideoSampleSink(await input.getPrimaryVideoTrack()).samples()) {
+          sample.draw(small, 0, 0, 1, 1)
+          const [r, g, b] = small.getImageData(0, 0, 1, 1).data
+          const name = r > 200 && g > 200 ? 'yellow' : r > 200 ? 'red' : g > 200 ? 'lime' : b > 200 ? 'blue' : `${r} ${g} ${b}`
+          pictures.push([sample.timestamp, name])
+          sample.close()
+        }
+        const wave = []
+        if (tones.length) {
+          for await (const sample of new AudioSampleSink(await input.getPrimaryAudioTrack()).samples()) {
+            const part = new Float32Array(sample.numberOfFrames)
+            sample.copyTo(part, { planeIndex: 0, format: 'f32-planar' })
+            wave.push(...part)
+            sample.close()
+          }
+        }
+        const size = 2048
+        const loud = tones.map((hertz) => {
+          let most = 0
+          for (let at = 0; at + size <= wave.length; at += size / 2) {
+            let [x, y] = [0, 0]
+            for (let i = 0; i < size; i++) {
+              const turn = (2 * Math.PI * hertz * i) / 48_000
+              const near = wave[at + i] * (1 - Math.cos((2 * Math.PI * i) / size))
+              x += near * Math.cos(turn)
+              y += near * Math.sin(turn)
+            }
+            most = Math.max(most, (2 * Math.hypot(x, y)) / size)
+          }
+          return most
+        })
+        return { pictures, loud }
+      }
+    }
+  }, firsts())
+  return page
+}
+
+describe('the recorder, with a drawn screen', { concurrency: 3, timeout: 120_000 }, () => {
+  test('shows what is on a still screen after the countdown and after a pause, and nothing from before or in between', async (t) => {
+    const page = await drawnScreen(t)
+    const { pictures, resumed } = await page.evaluate(async () => {
+      const { look, nap, opened, record, show } = window.dulo
+      let go
+      const ready = new Promise((done) => (go = done))
+      const started = record({ colour: 'red', more: { ready } })
+      await opened
+      await nap(500)
+      show('blue') // during the countdown, and then nothing moves any more
+      await nap(200)
+      go()
+      const recording = await started
+      await nap(700)
+      recording.pause()
+      for (const colour of ['yellow', 'red', 'yellow', 'red', 'yellow', 'lime']) {
+        await nap(60)
+        show(colour)
+      }
+      await nap(200)
+      const resumed = recording.elapsed() / 1000
+      recording.resume()
+      await nap(700)
+      await recording.stop()
+      return { ...(await look()), resumed }
+    })
+    assert.deepEqual([...new Set(pictures.map(([, colour]) => colour))], ['blue', 'lime'])
+    const [first] = pictures.find(([, colour]) => colour === 'lime')
+    assert.ok(first > resumed - 0.01 && first < resumed + 0.3, `${first} after Resume at ${resumed}`)
+  })
+
+  test('a cut of a recording holds no picture and no tone from before or after it', async (t) => {
+    const page = await drawnScreen(t)
+    const { text, from, to } = await page.evaluate(async () => {
+      const { bytes, nap, record, show } = window.dulo
+      const audio = new AudioContext({ sampleRate: 48_000 })
+      const tone = new OscillatorNode(audio, { frequency: 300 })
+      const out = audio.createMediaStreamDestination()
+      tone.connect(new GainNode(audio, { gain: 0.3 })).connect(out)
+      tone.start()
+      const recording = await record({ colour: 'red', sound: out.stream.getAudioTracks()[0] })
+      const turn = (colour, hertz) => {
+        show(colour)
+        tone.frequency.value = hertz
+        return recording.elapsed() / 1000
+      }
+      await nap(1500)
+      const from = turn('lime', 1000) + 0.3
+      await nap(3500)
+      const to = turn('blue', 3000) - 0.1
+      await nap(1200)
+      await recording.stop()
+      const all = new Uint8Array(await new Blob(bytes).arrayBuffer())
+      return { text: all.toBase64?.() ?? btoa(Array.from(all, (byte) => String.fromCharCode(byte)).join('')), from, to }
+    })
+    const part = path.join(await folderFor('cut'), 'Dulo 2026-12-30 10.11.12.part.mp4')
+    await writeFile(part, Buffer.from(text, 'base64'))
+    const whole = await finalize(part)
+    const cut = await cutVideo(whole, from, to)
+    const tones = [300, 1000, 3000]
+    const see = async (file) => page.evaluate(([text, tones]) => window.dulo.look(text, tones), [(await readFile(file)).toString('base64'), tones])
+    const before = await see(whole)
+    assert.deepEqual([...new Set(before.pictures.map(([, colour]) => colour))], ['red', 'lime', 'blue'])
+    assert.ok(before.loud.every((loud) => loud > 0.05), `${before.loud}`)
+    const { pictures, loud } = await see(cut)
+    assert.deepEqual([...new Set(pictures.map(([, colour]) => colour))], ['lime'])
+    assert.ok(loud[1] > 0.05 && Math.max(loud[0], loud[2]) < loud[1] / 100, `how loud 300, 1000 and 3000 hertz are: ${loud}`)
+    const start = (await keyTimes(whole)).find((time) => time >= from)
+    near((await inspect(cut)).seconds[0], to - start, 0.15)
+  })
+
+  test('a Mac may ask a question first, so Dulo waits a minute for the screen there, and can be stopped meanwhile', async (t) => {
+    for (const [platform, seconds] of [['Win32', 10], ['MacIntel', 60]]) {
+      const page = await drawnScreen(t, platform)
+      await page.clock.install()
+      await page.evaluate(() => {
+        window.dulo.record({ question: true }).catch(({ message }) => (window.answer = message))
+      })
+      const answer = () => page.evaluate(() => window.answer)
+      await wait(500) // until recorder.js has loaded
+      await page.clock.runFor((seconds - 1) * 1000)
+      assert.equal(await answer(), undefined, platform)
+      if (platform === 'MacIntel') await page.evaluate(() => window.dulo.stop.abort(new Error('stopped')))
+      else await page.clock.runFor(2000)
+      await until(answer, `${platform}: it ends`, 5)
+      assert.equal(await answer(), platform === 'MacIntel' ? 'stopped' : 'no answer')
+    }
+  })
+})
+
+describe('the page of a video', { concurrency: 1, timeout: 120_000 }, () => {
+  const NAME = 'Dulo 2026-12-30 10.11.12.mp4' // a Wednesday
+  const go = (panel, name) => panel.locator('header').getByRole('button', { name, exact: true }).click()
+  const card = (panel) => panel.locator('[data-in="videos"] .grid:not(.wait) li')
+  async function withVideo(t, options) {
+    const dulo = await launch(t, options)
+    await mkdir(dulo.folder, { recursive: true })
+    await copyFile(path.join(root, 'test/video.mp4'), path.join(dulo.folder, NAME))
+    await go(dulo.panel, 'Videos')
+    await card(dulo.panel).first().waitFor()
+    return dulo
+  }
+
+  test('shows before saving where a cut starts, asks before deleting, and is found by the year and the day of the week', async (t) => {
+    const { panel, folder } = await withVideo(t, { face: false, mic: false })
+    const search = panel.getByRole('searchbox', { name: 'Search videos by name or day' })
+    for (const [words, found] of [['2026', 1], ['wednesday', 1], ['Wednesday 30 december 2026', 1], ['friday', 0], ['2025', 0], ['', 1]]) {
+      await search.fill(words)
+      await until(async () => (await card(panel).count()) === found, `${found} for "${words}"`, 5)
+    }
+    await card(panel).first().locator('.frame').click()
+    const page = panel.locator('[data-in="video"]')
+    await page.getByText('The start moves in steps.').waitFor()
+    await until(async () => (await readdir(folder)).length && (await panel.evaluate((name) => dulo.keyTimes(name), NAME)).length === 10, 'the starts are known')
+    await wait(300)
+    const start = page.getByRole('slider', { name: 'Start of the video' })
+    await start.press('ArrowRight')
+    await page.getByText('0:02.0 to 0:20.0 · 0:18.0 stays', { exact: true }).waitFor()
+    const { x, y, width, height } = await page.locator('.track').boundingBox()
+    const handle = await start.boundingBox()
+    const at = handle.x + handle.width / 2
+    await panel.mouse.move(at, y + height / 2)
+    await panel.mouse.down()
+    await panel.mouse.move(at + (width * 3.3) / 20, y + height / 2, { steps: 5 }) // to 5.3 seconds, and it can only be 6
+    await panel.mouse.up()
+    await page.getByText('0:06.0 to 0:20.0 · 0:14.0 stays', { exact: true }).waitFor()
+    near((await start.boundingBox()).x + handle.width, x + (width * 6) / 20, 2)
+    await start.press('End')
+    await page.getByText('0:18.0 to 0:20.0 · 0:02.0 stays', { exact: true }).waitFor()
+    await start.press('Home')
+    await page.getByText('The start moves in steps.').waitFor()
+
+    const ask = panel.getByRole('dialog')
+    await button(page, 'Delete video').click()
+    await ask.getByText('Delete this video?').waitFor()
+    await ask.getByRole('button', { name: 'Cancel' }).click()
+    assert.deepEqual(await readdir(folder), [NAME])
+    await button(page, 'Delete video').click()
+    await ask.getByRole('button', { name: 'Delete video' }).click()
+    await until(async () => !(await readdir(folder)).length, 'it is deleted', 10)
+  })
+
+  test('says it when Google has ended the sign-in and links have to be closed', async (t) => {
+    const google = await fakeGoogle()
+    t.after(() => (google.close(), assert.deepEqual(google.wrong, [])))
+    const { panel } = await withVideo(t, { google, face: false, mic: false })
+    assert.ok((await panel.evaluate(() => dulo.connect())).ok)
+    const words = 'Sign in again so that Dulo can close your links on time.'
+    const shared = await panel.evaluate((name) => dulo.share({ name, hours: 1 }), NAME)
+    assert.ok(shared.link, shared.message)
+    await until(() => google.files.get(shared.id)?.permissions?.length, 'the link works')
+    google.withdraw()
+    await panel.evaluate(() => dulo.links().catch(() => {}))
+    await says(panel, words)
+    await panel.locator('[data-in="videos"]').getByText(words, { exact: true }).waitFor()
+    await panel.locator('#note').getByRole('button', { name: 'Sign in' }).click()
+    const account = panel.locator('.account:popover-open')
+    await account.getByText(words, { exact: true }).waitFor()
+    await account.getByRole('button', { name: 'Sign in with Google' }).click()
+    await panel.getByRole('button', { name: /^Your account/ }).waitFor()
+    await panel.locator('[data-in="videos"]').getByText(words, { exact: true }).waitFor({ state: 'hidden' })
+    assert.ok(google.files.has(shared.id), 'its time was not over')
   })
 })
