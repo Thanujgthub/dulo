@@ -363,6 +363,14 @@ test('maps refused, missing, transient, redirect and offline responses', async (
   await assert.rejects(offline.list(), { reason: 'offline', again: true })
 })
 
+test('a wrong clock of this computer is not told as wrong keys', async (t) => {
+  const { s3, seen } = await setup(t)
+  const answer = new Response('<Error><Code>RequestTimeTooSkewed</Code><Message>The difference is too large.</Message></Error>', { status: 403 })
+  t.mock.method(globalThis, 'fetch', async () => answer)
+  await assert.rejects(s3.check(), { reason: 'clock', again: false })
+  assert.equal(seen.length, 0)
+})
+
 test('move copies within dulo/, deletes the old key, and rejects other namespaces', async (t) => {
   const { s3, objects } = await setup(t)
   await assert.rejects(s3.move('dulo/1-2-gone.mp4', 'dulo/1-3-gone.mp4'), { reason: 'closed' })

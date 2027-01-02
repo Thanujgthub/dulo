@@ -118,7 +118,8 @@ export function openBar(ui) {
   const go = make('button', { id: 'record', className: 'record', onclick: ui.start }, make('span', { ariaHidden: 'true' }, make('i')), 'Record')
   const home = push('studio', 'Open Dulo', 'focus')
   home.onclick = () => dulo.float(false)
-  const ready = make('div', { className: 'controls' }, grip(), make('label', { className: 'what' }, sign, name, icon('down'), list), line(), inputs, line(), go, home)
+  const news = make('span', { id: 'news', role: 'status', hidden: true }) // about the last video
+  const ready = make('div', { className: 'controls' }, grip(), make('label', { className: 'what' }, sign, name, icon('down'), list), line(), inputs, line(), news, go, home)
   keep(() => {
     const { kind } = ui.settings
     const words = { area: 'Part of the screen', camera: 'Only me' }[kind] ?? ui.source?.name ?? (kind === 'window' ? 'Choose a window' : 'Whole screen')
@@ -269,6 +270,7 @@ export function openBar(ui) {
     } catch (error) {
       return giveUp(ui.plain(error))
     }
+    const { id } = scene
     faceless = scene.faceless || Boolean(same?.hidden) // who was hidden before "Start over" stays so during the countdown
     const { face, mic, encoder } = ui.settings // now: opening the file can take seconds
     heard = false
@@ -287,7 +289,7 @@ export function openBar(ui) {
         encoder: chip ? encoder : 'software',
         camera: ui.camera,
         signal: starting.signal,
-        write: dulo.write,
+        write: (bytes) => dulo.write(id, bytes),
         onEnd: stop
       })
     } catch (error) {
@@ -337,13 +339,13 @@ export function openBar(ui) {
     ui.refresh() // how much room the disk has now
   }
 
-  /** Says what a button does, and which keys do the same. */
-  function caption(id, words = does[id].dataset.does ?? does[id].ariaLabel) {
+  /** Says what a button does, and which keys do the same. A switch keeps its name, and `tip` says what the next click does. */
+  function caption(id, words = does[id].dataset.does ?? does[id].ariaLabel, tip = words) {
     const button = does[id]
     const key = BUTTONS[id]
     button.dataset.does = words
     const signs = writeKeys(ui.settings[`key${key[0].toUpperCase()}${key.slice(1)}`], mac, 'span').map((part) => part.firstElementChild?.textContent ?? part.textContent)
-    const title = words + (scene.keys.includes(key) ? ` (${signs.join(mac ? '' : '+')})` : '')
+    const title = tip + (scene.keys.includes(key) ? ` (${signs.join(mac ? '' : '+')})` : '')
     if (button.ariaLabel !== words) button.ariaLabel = words
     if (button.title !== title) button.title = title
   }
@@ -359,6 +361,8 @@ export function openBar(ui) {
       ui.settle()
     }
     caption('pause', paused ? 'Resume' : 'Pause')
+    caption('voice', 'Mute my microphone', muted ? 'Unmute my microphone' : undefined)
+    caption('hide', 'Hide my face', hidden ? 'Show my face' : undefined)
     pause.classList.toggle('turned', paused)
     for (const [button, on] of [[voice, muted], [hide, hidden], [zoom, closer], [big, recording.big]]) button.ariaPressed = Boolean(on)
     rename(paper, notes.shown ? 'Hide my notes' : 'Show my notes')
@@ -368,7 +372,7 @@ export function openBar(ui) {
     if (mac) tellMenu({ paused, muted, hidden, closer: Boolean(closer), big: Boolean(recording.big) })
   }
 
-  /** While a Mac records the whole screen, a menu next to its clock stands in for the bar, which would be in the video. */
+  /** While a Mac records the whole screen, there is a menu next to its clock as well. It can hide the bar, which is in the video. */
   function tellMenu(now) {
     const news = { time: clock(recording.elapsed()), asking: !question.hidden, ...now }
     if (JSON.stringify(news) === told) return
@@ -409,19 +413,20 @@ export function openBar(ui) {
     press()
   }
 
-  /** What is on the disk can be finished even when the recorder does not answer any more. */
+  /** What is on the disk can be finished even when the recorder does not answer any more. Answers with what went wrong in writing it. */
   async function end(finished) {
     recording = undefined
     notes.run(false)
     dulo.draw(false)
     showTools(false)
-    await Promise.race([finished.stop().catch(console.error), moment(PATIENCE)])
+    const problem = await Promise.race([finished.stop().catch((error) => (console.error(error), error)), moment(PATIENCE)])
     const { chipFailed } = ui.settings
     if (finished.hardwareFailed) {
       chip = false
       // Twice in a row is no bad luck: then not again, until there is a new Dulo.
       ui.change(chipFailed ? { encoder: 'software' } : { chipFailed: true })
     } else if (chip && chipFailed) ui.change({ chipFailed: false })
+    return problem
   }
 
   async function stop(reason = 'asked') {
@@ -431,7 +436,9 @@ export function openBar(ui) {
     const finished = recording
     const trouble = ui.camera?.trouble
     see(saving)
-    await end(finished)
+    const ending = end(finished)
+    if (mac) dulo.state({ time: clock(finished.elapsed()), saving: true }) // nothing is filmed any more, so the bar may come up to say so
+    const problem = await ending
     if (ui.settings.chime) chime(440)
     let video
     try {
@@ -443,15 +450,45 @@ export function openBar(ui) {
     if (!video) return // Dulo is closing
     const without = [...finished.missing].map((name) => LOST[name])
     if (locked) reason = 'locked'
+    if (problem && reason !== 'error') reason = 'disk' // the last seconds are missing, whatever it ended for
     const stays = ui.settings.after === 'stay'
     const words = ENDED[reason] ?? (without.length ? `Recorded without ${without.join(' and ')}. ` : '')
-    if (stays && early && !words) return leave('float', 'record')
+    const show = { label: 'Show it', run: () => ui.show('video', { ...video, saved: true }) }
+    const link = stays ? linkFor(video) : undefined
+    if (stays && early && !words) {
+      await leave('float', 'record')
+      const answer = await link
+      if (!answer) return
+      if (!answer.why) return tell('Link copied')
+      if (!ui.busy) dulo.front()
+      return ui.note(`Your video is saved. ${answer.words}`, show)
+    }
     await leave('studio', stays ? 'record' : 'video', { ...video, seconds: finished.elapsed() / 1000, saved: true })
-    if (ENDED[reason]) return ui.note(words)
-    if (words) {
+    let said = [words, undefined]
+    if (!ENDED[reason] && words) {
       const { why, kind } = await whyWithout(finished.missing, trouble)
-      ui.note(words + why, kind && { label: OPEN_PRIVACY, run: () => dulo.openPrivacy(kind) })
-    } else if (stays) ui.note('Your video is saved.', { label: 'Show it', run: () => ui.show('video', { ...video, saved: true }) })
+      said = [words + why, kind && { label: OPEN_PRIVACY, run: () => dulo.openPrivacy(kind) }]
+    } else if (!words && stays) said = ['Your video is saved.', show]
+    if (said[0]) ui.note(...said)
+    const answer = await link
+    if (answer) ui.note(`${said[0]} ${answer.words}`, said[1] ?? show)
+  }
+
+  /** The link that the page of a new video would make, which nobody opens with "Stay ready for the next one". Answers nothing when none is wanted. */
+  async function linkFor(video) {
+    if (!ui.settings.autoLink || ui.info.drive !== 'signed-in') return
+    const why = await ui.linkFor(video).catch(ui.plain)
+    return { why, words: why ? `There is no link. ${why}` : 'The link is copied.' }
+  }
+
+  /** Says something in the bar that is ready, for a moment. */
+  let telling
+  function tell(words) {
+    clearTimeout(telling)
+    news.hidden = !words
+    say(news, words)
+    fit()
+    if (words) telling = setTimeout(tell, 6000, '')
   }
 
   /** Why something is not in the video, and what the system has to allow for it. */
@@ -481,7 +518,7 @@ export function openBar(ui) {
     discard.focus()
     press()
     if (!goOn) return
-    if (mac) await moment(150) // the bar came up for the question, and has to be out of the picture again
+    if (mac) await moment(150) // where the person has hidden the bar, it came up for the question and has to be out of the picture again
     if (recording?.paused) recording.resume()
     if (recording) press()
   }

@@ -56,8 +56,8 @@ async function hasQuit(app, seconds = 20) {
 // Most of these tests need neither a face nor sound.
 const launch = (t, options) => start(t, { face: false, mic: false, sound: false, ...options })
 
-// With DULO_AS=mac, Dulo does on Windows what it does on a Mac: the bar is out of sight while the whole screen is recorded, see
-// 'on a Mac' at the end. Where the windows are is tried in windows.test.js.
+// With DULO_AS=mac, Dulo does on Windows what it does on a Mac: a menu next to the clock can hide the bar while the whole screen is
+// recorded, see 'on a Mac' at the end. Where the windows are is tried in windows.test.js.
 const mac = process.platform === 'darwin' || process.env.DULO_AS === 'mac'
 // The system draws the buttons of the window, so no test can press them.
 const main = (app, does) =>
@@ -107,10 +107,7 @@ async function recordOne(app, panel) {
   await go(panel, 'Record')
   await begin(app, panel)
   await wait(1000)
-  if (mac) {
-    await press(app, 'Alt+Shift+V')
-    await saved(panel)
-  } else await finish(panel)
+  await finish(panel)
 }
 
 const IDLE = ['Alt+Shift+V']
@@ -380,7 +377,7 @@ describe('the keys', several, () => {
 
     await press(app, 'Alt+Shift+V')
     const bar = await started(app, panel)
-    if (!mac) await until(() => isSeen(app, BAR), 'the bar shows')
+    await until(() => isSeen(app, BAR), 'the bar shows')
     assert.equal(await isSeen(app), false, 'the main window is in the way')
     assert.deepEqual(await keys(app), RECORDING)
 
@@ -419,6 +416,8 @@ describe('the keys', several, () => {
       await isOn(bar, name, false)
       await press(app, `Alt+Shift+${key}`)
       await isOn(bar, name, true)
+      const next = { M: 'Unmute my microphone', H: 'Show my face' }[key]
+      if (next) assert.ok((await button(bar, name).getAttribute('title')).startsWith(next), next)
       if (key === 'H') await until(async () => !(await faceShows()), 'the round window goes')
       await press(app, `Alt+Shift+${key}`)
       await isOn(bar, name, false)
@@ -496,11 +495,11 @@ describe('the keys', several, () => {
     await panel.keyboard.press('Alt+Shift+P')
     await line('keys').getByText('Dulo already uses these keys. Try others.').waitFor() // to pause
     await panel.keyboard.press(mine)
-    await line('keys').getByRole('button', { name: 'Start and stop: Control Shift F9. Change' }).waitFor()
+    await line('keys').getByRole('button', { name: /Start and stop: (Ctrl|Control) Shift F9\. Change/ }).waitFor()
     await taken([mine])
     await change('keyPause').click()
     await panel.keyboard.press(pause)
-    await line('keyPause').getByRole('button', { name: 'Pause and resume: Control Shift F8. Change' }).waitFor()
+    await line('keyPause').getByRole('button', { name: /Pause and resume: (Ctrl|Control) Shift F8\. Change/ }).waitFor()
 
     await press(app, mine)
     const bar = await started(app, panel)
@@ -572,6 +571,7 @@ describe('the countdown', several, () => {
     const { focusable, workArea, bounds } = await look(app, 'Countdown')
     assert.equal(focusable, false)
     near(bounds.width, 240)
+    assert.ok(await page.evaluate(() => document.getElementById('now').getBoundingClientRect().bottom <= innerHeight), 'the label is cut off')
     near(bounds.x + bounds.width / 2, workArea.x + workArea.width / 2, 2)
     near(bounds.y + bounds.height / 2, workArea.y + workArea.height / 2, 2)
     const bar = await child(panel)
@@ -892,6 +892,7 @@ describe('your videos', several, () => {
     await button(panel, 'Play').click()
     await until(() => filmOf(panel).evaluate((video) => video.currentTime > 0.3), 'it plays')
     await button(panel, 'Delete video').click()
+    await answer(panel, 'Delete video')
     await panel.getByText(/^Moved to the (Recycle Bin|Trash)\.$/).waitFor()
     await count(panel, 2)
     assert.deepEqual((await readdir(folder)).sort(), [OLD, NEWER])
@@ -943,7 +944,7 @@ describe('your videos', several, () => {
     await openVideo(panel)
     const whole = await lengthOf(path.join(folder, OLD))
     await panel.getByRole('slider', { name: 'Start of the video' }).focus()
-    for (let i = 0; i < 2; i++) await panel.keyboard.press('Shift+ArrowRight')
+    await panel.keyboard.press('ArrowRight') // to the next place where a cut can start: every 2 seconds in this video
     await panel.getByRole('slider', { name: 'End of the video' }).focus()
     for (let i = 0; i < 3; i++) await panel.keyboard.press('Shift+ArrowLeft')
     await panel.getByText(/· 0:15\.\d stays$/).waitFor()
@@ -1283,7 +1284,8 @@ describe('links', several, () => {
     assert.deepEqual(others, [])
     assert.match(tip, /^Dulo closes a link at /)
     assert.match(menu.join(), /^Closes a link at .*, then quits,Open Dulo,Quit now$/)
-    await app.evaluate(() => fake.trays.at(-1).click())
+    if (mac) await app.evaluate(() => fake.trays.at(-1).items.find(({ label }) => label === 'Open Dulo').click())
+    else await app.evaluate(() => fake.trays.at(-1).click())
     await mainShows(app)
     assert.deepEqual(await icons(app), [])
 
@@ -1350,6 +1352,39 @@ describe('links', several, () => {
     await linkLater(panel, 'Stays open until you close it')
     await isPublic(google)
     await isWhole(google, folder)
+  })
+
+  test('are made after each recording when that is chosen, also when Dulo stays ready for the next one, and Dulo says so or why not', async (t) => {
+    const google = await googleFor(t)
+    const { app, panel } = await launch(t, { google, giveUp: 500, kind: 'camera', after: 'stay', autoLink: true, countdown: 0 })
+    await connect(panel)
+    await button(panel, 'Floating bar').click()
+    const bar = await child(panel)
+    const record = async () => {
+      await button(bar, 'Record').click()
+      await started(app, panel)
+      await wait(1200)
+      await button(bar, 'Stop').click()
+    }
+    await record()
+    await bar.getByText('Link copied', { exact: true }).waitFor()
+    assert.ok((await look(app, MAIN)).minimized)
+    assert.equal((await app.evaluate(() => fake.copied)).length, 1)
+    await isPublic(google)
+
+    google.trouble = () => 'drop'
+    await record()
+    await panel.locator('#note').getByText(/^Your video is saved\. There is no link\. ./).waitFor()
+    await mainShows(app)
+    assert.equal((await app.evaluate(() => fake.copied)).length, 1)
+
+    letGo(google)
+    await panel.locator('#note-close').click()
+    await begin(app, panel)
+    await wait(1200)
+    await (await child(panel)).locator('#stop').click()
+    await says(panel, 'Your video is saved. The link is copied.')
+    await isPublic(google, 2)
   })
 
   // With the upload held back, so that there is time to close Dulo.
@@ -1477,20 +1512,25 @@ describe('on a Mac', several, () => {
       if (tray && !tray.destroyed) return tray.items.filter(({ visible, type }) => visible && type !== 'separator').map(({ label, checked }) => (checked ? `${label} *` : label))
     })
   const choose = (app, label) => app.evaluate((_electron, label) => fake.trays.at(-1).items.find((item) => item.label === label).click(), label)
+  const SHOWS = 'Show the bar (it can be in the video)'
   const offers = (app, label) => until(async () => (await menuOf(app)).includes(label), `the menu says "${label}"`)
   const barShows = (app) => until(() => isSeen(app, BAR), 'the bar shows')
   const barGoes = (app) => until(async () => !(await isSeen(app, BAR)), 'the bar goes')
 
-  test('a menu does the work of the bar, which would be in the video of the whole screen', async (t) => {
+  test('a menu does the work of the bar as well, and hides it when it should not be in the video of the whole screen', async (t) => {
     const { app, panel, folder } = await start(t, { as: 'mac', sound: false })
     await recordButton(panel).click()
     await until(() => countdownOf(app), 'the countdown opens')
     await barShows(app)
     assert.equal(await menuOf(app), undefined)
     const bar = await started(app, panel)
-    await barGoes(app)
+    await until(() => menuOf(app), 'the menu is there')
+    await barShows(app)
     await until(() => isSeen(app, FACE), 'the face is on the screen, or it is not in the video')
-    assert.deepEqual(await menuOf(app), ['Stop', 'Pause', 'Mute my microphone', 'Hide my face', 'Zoom in', 'Show my face big', 'Draw on the screen', 'Throw away…', 'Show the bar'])
+    assert.deepEqual(await menuOf(app), ['Stop', 'Pause', 'Mute my microphone', 'Hide my face', 'Zoom in', 'Show my face big', 'Draw on the screen', 'Throw away…', `${SHOWS} *`])
+    await choose(app, SHOWS)
+    await offers(app, SHOWS)
+    await barGoes(app)
 
     await choose(app, 'Pause')
     await offers(app, 'Resume')
@@ -1519,7 +1559,12 @@ describe('on a Mac', several, () => {
   test('"Throw away…" in the menu brings the bar to ask', async (t) => {
     const { app, panel, folder } = await launch(t, { as: 'mac' })
     const bar = await begin(app, panel)
-    await barGoes(app)
+    const hide = async () => {
+      await until(() => menuOf(app), 'the menu is there')
+      await choose(app, SHOWS)
+      await barGoes(app)
+    }
+    await hide()
     const asks = async () => {
       await choose(app, 'Throw away…')
       await until(async () => (await isSeen(app, BAR)) && (await bar.getByText('Throw this away?').isVisible()), 'Dulo asks')
@@ -1533,7 +1578,8 @@ describe('on a Mac', several, () => {
     await until(() => countdownOf(app), 'the countdown opens again')
     await barShows(app)
     await started(app, panel)
-    await barGoes(app)
+    await barShows(app) // it is another recording
+    await hide()
     assert.equal((await readdir(folder)).length, 1)
     await asks()
     await button(bar, 'Throw away').click()

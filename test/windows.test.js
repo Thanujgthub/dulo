@@ -20,7 +20,7 @@ electron.desktopCapturer.getSources = async ({ types, thumbnailSize }) => {
   const thumbnail = blank(thumbnailSize)
   return types[0] === 'screen'
     ? [{ id: 'screen:42:0', name: 'Synthetic screen', display_id: String(fake.displayId ?? electron.screen.getPrimaryDisplay().id), thumbnail }]
-    : [{ id: 'window:42:0', name: 'Synthetic window', display_id: '', thumbnail }]
+    : ['Synthetic window', ...(fake.newer ?? [])].map((name, i) => ({ id: 'window:' + (42 + i) + ':0', name, display_id: '', thumbnail }))
 }
 electron.systemPreferences.getMediaAccessStatus = () => 'granted'
 require('node:module').registerHooks({
@@ -29,7 +29,7 @@ require('node:module').registerHooks({
     ? { format: 'module', shortCircuit: true, source: "export default {load(){return {func(){return () => 0}}}}" } : next(url, context)
 })
 const register = globalShortcut.register
-globalShortcut.register = (key, run) => key === 'Alt+F8' ? false : register(key, run)
+globalShortcut.register = (key, run) => key === 'Alt+F8' || fake.refused?.includes(key) ? false : register(key, run)
 app.on('browser-window-created', (_, win) => {
   setIgnoreMouseEvents.call(win, true)
   if (fake.panel) return
@@ -82,6 +82,12 @@ const state = (app) => app.evaluate(({ screen }) => {
 const doWindow = (app, name, ...args) => app.evaluate((_, [name, args]) => { fake.panel[name](...args) }, [name, args])
 const is = async (app, check, what) => until(async () => check(await state(app)), what, 15)
 const visible = (app) => is(app, (w) => w.visible && w.opacity === 1 && !w.minimized, 'studio shown')
+/** What a click on Dulo next to the clock does. On a Mac that only opens the menu. */
+const openFromTray = (app) => app.evaluate(() => {
+  const tray = fake.trays.at(-1)
+  if (tray.click) tray.click()
+  else tray.items.find(({ label }) => label === 'Open Dulo').click()
+})
 const view = (panel) => panel.evaluate(() => document.body.dataset.view)
 const waitView = (panel, value) => until(async () => await view(panel) === value, value, 20)
 const nearBounds = (a, b) => {
@@ -198,7 +204,8 @@ test('floating and keys', async (t) => {
     results.push(await dulo.setKeys('keyZoom', 'Alt+F8'))
     return results
   })
-  assert.deepEqual(result, [...Array(7).fill(''), 'Dulo already uses these keys.', 'Another app uses these keys.'])
+  const refused = mac ? 'macOS or another app does not allow these keys. Choose others, with Command or Control.' : 'Another app uses these keys.'
+  assert.deepEqual(result, [...Array(7).fill(''), 'Dulo already uses these keys.', refused])
   assert.deepEqual(await keys(app), ['Alt+F1'])
   await app.close()
 })
@@ -223,9 +230,7 @@ async function running(app, panel, shows, menu = mac) {
   const live = await state(app)
   assert.equal(live.visible, false)
   assert.equal(live.shows, shows, 'main did not flash')
-  const child = await windowOf(app, 'Dulo bar')
-  if (menu) assert.equal(child.visible, false)
-  else await until(async () => (await windowOf(app, 'Dulo bar')).visible, 'the bar is there', 2)
+  await until(async () => (await windowOf(app, 'Dulo bar')).visible, 'the bar is there', 2)
   if (menu) assert.ok(await app.evaluate(() => fake.trays.at(-1).menu.includes('Stop')))
   return page
 }
@@ -408,7 +413,7 @@ test('login and pictures', async (t) => {
   const { app, panel, data } = await open(t, { args: ['--sweep'], login: true })
   assert.equal((await state(app)).visible, false)
   assert.deepEqual(await keys(app), ['Alt+Shift+V'])
-  await app.evaluate(() => fake.trays.at(-1).click())
+  await openFromTray(app)
   await visible(app)
   const file = path.join(data, 'wide.png')
   const bytes = await panel.evaluate(() => {
@@ -556,6 +561,8 @@ test('countdown, cancel and errors', async (t) => {
     const { bounds, workArea, focusable } = await windowOf(app, 'Countdown')
     assert.equal(focusable, false)
     near(bounds.x + bounds.width / 2, workArea.x + workArea.width / 2, 2)
+    await until(() => countdownOf(app), 'its page', 5)
+    assert.ok(await countdownOf(app).evaluate(() => document.getElementById('now').getBoundingClientRect().bottom <= innerHeight), 'the label is cut off')
     await until(async () => (await windowOf(app, 'Dulo bar'))?.visible, 'the bar', 15)
     await press(app, cancel)
     if (from === 'float') { // the bar is ready again, as it was
@@ -767,34 +774,260 @@ test('no page reaches another computer', async (t) => {
   await until(() => failed.includes('file: net::ERR_BLOCKED_BY_CLIENT'), `it is stopped before it leaves: ${failed}`, 5)
 })
 
+const choose = (app, label) => app.evaluate((_, label) => fake.trays.at(-1).items.find((item) => item.label === label).click(), label)
+const barIs = (app, on) => until(async () => Boolean((await windowOf(app, 'Dulo bar'))?.visible) === on, 'the bar is ' + (on ? 'there' : 'away'), 5)
+const SHOWS = 'Show the bar (it can be in the video)'
+
 test('the menu of a Mac', async (t) => {
   const { app, panel } = await open(t, { as: 'mac' })
   await visible(app)
-  const choose = (label) => app.evaluate((_, label) => fake.trays.at(-1).items.find((item) => item.label === label).click(), label)
-  const barIs = (on) => until(async () => (await windowOf(app, 'Dulo bar'))?.visible === on, 'the bar is ' + (on ? 'there' : 'away'), 5)
+  await panel.locator('.facts').getByText('The bar can be in the video. To hide it, use Dulo’s menu next to the clock.').waitFor()
   await press(app, 'Alt+Shift+V')
   const page = await counts(app)
-  await barIs(false)
-  await choose('Pause')
+  await barIs(app, true)
+  await choose(app, 'Pause')
   await until(() => page.locator('.paused').count(), 'paused', 3)
-  await choose('Resume')
-  await choose('Show the bar')
-  await barIs(true)
-  await choose('Show the bar')
-  await barIs(false)
-  await choose('Draw on the screen')
-  await barIs(true)
+  await choose(app, 'Resume')
+  await choose(app, SHOWS)
+  await barIs(app, false)
+  await choose(app, SHOWS)
+  await barIs(app, true)
+  await choose(app, SHOWS)
+  await barIs(app, false)
+  await choose(app, 'Draw on the screen')
+  await barIs(app, true)
   await press(app, 'Escape')
-  await barIs(false)
-  await choose('Throw away…')
-  await barIs(true)
+  await barIs(app, false)
+  await choose(app, 'Throw away…')
+  await barIs(app, true)
   await page.locator('#keep').evaluate((button) => button.click())
-  await barIs(false)
+  await barIs(app, false)
   await wait(400)
-  await choose('Stop')
+  // "Saving your video…" is to be seen, so the bar comes while the menu is still there.
+  await app.evaluate(({ BrowserWindow }) => {
+    fake.up = []
+    BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'Dulo bar').on('show', () => fake.up.push(fake.trays.at(-1).destroyed ?? false))
+  })
+  await choose(app, 'Stop')
   await waitView(panel, 'video')
   await visible(app)
+  assert.equal(await app.evaluate(() => fake.up[0]), false, 'nobody sees that Dulo is saving')
   assert.ok(await app.evaluate(() => fake.trays.at(-1).destroyed))
+  await app.close()
+})
+
+/** Drags a part of the screen with the mouse, in the picker that is open. */
+async function dragArea(page) {
+  await page.locator('#selection').waitFor({ timeout: 3500 })
+  await page.mouse.move(60, 90)
+  await page.mouse.down()
+  await page.mouse.move(420, 320, { steps: 3 })
+  await page.mouse.up()
+  await page.locator('button').click({ timeout: 3000 })
+}
+
+test('on a Mac the bar stays while the screen or a part of it is recorded, and its Stop button ends the recording', async (t) => {
+  const { app, panel, folder } = await open(t, { as: 'mac', countdown: 0 })
+  await visible(app)
+  for (const [i, kind] of ['screen', 'area'].entries()) {
+    if (kind === 'area') {
+      await panel.getByRole('button', { name: 'Record', exact: true }).first().click()
+      await panel.getByRole('radio', { name: 'Part of the screen' }).check()
+      const picker = app.waitForEvent('window')
+      const { id } = await state(app)
+      await panel.evaluate((id) => void dulo.pickArea(id), id)
+      await dragArea(await picker)
+      await visible(app)
+    }
+    await until(() => panel.locator('.record').isEnabled(), 'it can record', 10)
+    await panel.locator('.record').click()
+    const page = await counts(app)
+    await until(() => app.evaluate((_, i) => fake.trays.length === i + 1 && fake.trays[i].menu, i), 'the menu is there', 5)
+    await wait(600)
+    await barIs(app, true)
+    await page.locator('#stop').click()
+    await waitView(panel, 'video')
+    assert.equal((await videos(folder)).length, i + 1, kind)
+  }
+  await app.close()
+})
+
+test('on a Mac a hidden bar comes back when Dulo is opened again and after sleep, and "Hide Dulo" never takes it away', async (t) => {
+  const { app, panel } = await open(t, { as: 'mac' })
+  await visible(app)
+  const hideDulo = () => app.evaluate(({ app, Menu }) => {
+    fake.hidden = 0
+    app.hide = () => fake.hidden++
+    Menu.getApplicationMenu().items[0].submenu.items.find(({ label }) => label === 'Hide Dulo').click()
+    return fake.hidden
+  })
+  assert.equal(await hideDulo(), 1)
+  await press(app, 'Alt+Shift+V')
+  const page = await counts(app)
+  assert.equal(await hideDulo(), 0)
+  await choose(app, SHOWS)
+  await barIs(app, false)
+  await app.evaluate(({ app }) => void app.emit('activate', {}, false))
+  await barIs(app, true)
+  await choose(app, SHOWS)
+  await barIs(app, false)
+  await wait(2300) // the first piece is on the disk
+  await app.evaluate(({ powerMonitor }) => void powerMonitor.emit('suspend'))
+  await until(() => page.locator('.paused').count(), 'paused by sleep', 3)
+  await barIs(app, true)
+  await app.close()
+})
+
+test('on a Mac a click on the waiting Dulo next to the clock leaves its menu open', async (t) => {
+  const { app } = await open(t, { as: 'mac', closeTo: 'tray' })
+  await visible(app)
+  await doWindow(app, 'close')
+  await until(() => app.evaluate(() => fake.trays.at(-1)?.menu), 'Dulo waits', 5)
+  assert.equal(await app.evaluate(() => typeof fake.trays.at(-1).click), 'undefined')
+  await choose(app, 'Open Dulo')
+  await visible(app)
+  await app.close()
+})
+
+test('Dulo quits the first time it is asked when nothing is left to do', async (t) => {
+  const google = await fakeGoogle()
+  t.after(() => google.close())
+  const { app, panel } = await open(t, { google })
+  await visible(app)
+  assert.ok((await panel.evaluate(() => dulo.connect())).ok)
+  const told = new Promise((done) => app.process().stderr.on('data', (data) => String(data).includes('asked to quit') && done(String(data))))
+  const closed = app.waitForEvent('close')
+  await app.evaluate(({ app }) => {
+    let times = 0
+    app.on('before-quit', () => times++)
+    app.on('quit', () => console.error(`asked to quit: ${times}`))
+    setTimeout(() => app.quit())
+  })
+  assert.match(await told, /asked to quit: 1\b/)
+  await closed
+})
+
+test('shortcuts that were swapped go back together, and the start keys rest while somebody chooses others', async (t) => {
+  const { app, panel, data } = await open(t, { keyPause: 'Alt+Shift+Z', keyZoom: 'Alt+Shift+P', keyMute: 'Alt+Shift+H', keyHide: 'Alt+F4', keys: 'Alt+F1' })
+  await visible(app)
+  // Another app has the first keys of "Hide my face". So that one stays, and whatever waits for its keys.
+  await app.evaluate(() => (fake.refused = ['Alt+Shift+H']))
+  const stays = await panel.evaluate(() => dulo.resetKeys())
+  assert.deepEqual(Object.keys(stays), ['keyHide'])
+  const { keys: start, keyPause, keyZoom, keyMute, keyHide } = await read(data)
+  assert.deepEqual([start, keyPause, keyZoom, keyMute, keyHide], ['Alt+Shift+V', 'Alt+Shift+P', 'Alt+Shift+Z', 'Alt+Shift+M', 'Alt+F4'])
+  assert.deepEqual(await keys(app), ['Alt+Shift+V'])
+  assert.equal(await panel.locator('[data-in="record"] .keys').textContent(), 'AltShiftV')
+
+  // One that stays keeps the first keys of another, which then stays too.
+  assert.equal(await panel.evaluate(async () => (await dulo.setKeys('keyPause', 'Alt+F2')) || dulo.setKeys('keyZoom', 'Alt+Shift+P')), '')
+  await app.evaluate(() => (fake.refused = ['Alt+Shift+Z', 'Alt+Shift+H']))
+  assert.deepEqual(Object.keys(await panel.evaluate(() => dulo.resetKeys())).sort(), ['keyHide', 'keyPause', 'keyZoom'])
+  assert.equal((await read(data)).keyPause, 'Alt+F2')
+
+  for (const [name, then] of [['keyMute', 'Alt+Shift+M'], ['keyMute', 'Alt+F8'], ['keys', 'Alt+F8'], ['keys', 'Alt+Shift+V']]) {
+    assert.equal(await panel.evaluate((name) => dulo.setKeys(name, ''), name), '')
+    assert.deepEqual(await keys(app), [], name)
+    assert.equal(Boolean(await panel.evaluate((all) => dulo.setKeys(...all), [name, then])), then === 'Alt+F8')
+    assert.deepEqual(await keys(app), ['Alt+Shift+V'], then)
+  }
+  await app.close()
+})
+
+test('the sign and the name of Dulo lead to the page Record, but not out of the first start', async (t) => {
+  const { app, panel } = await open(t)
+  await visible(app)
+  const home = panel.getByRole('button', { name: 'Dulo, go to Record' })
+  for (const go of [() => home.click(), async () => (await home.focus(), panel.keyboard.press('Enter'))]) {
+    await panel.getByRole('button', { name: 'Videos', exact: true }).click()
+    await waitView(panel, 'videos')
+    await go()
+    await waitView(panel, 'record')
+  }
+  await app.close()
+  const first = await open(t, { welcome: undefined })
+  await waitView(first.panel, 'hello')
+  const same = first.panel.getByRole('button', { name: 'Dulo, go to Record' })
+  assert.ok(await same.isVisible())
+  assert.ok(await same.isDisabled())
+  await first.app.close()
+})
+
+test('everything in the window stays where it is when another window is in front', async (t) => {
+  const { app, panel } = await open(t)
+  await visible(app)
+  for (const view of ['record', 'settings']) {
+    await panel.locator(`[data-view-to="${view}"]`).click()
+    await waitView(panel, view)
+    const moved = await panel.evaluate(() => {
+      const places = (event) => {
+        dispatchEvent(new Event(event))
+        return [...document.querySelectorAll('header *, main *')].map((one) => JSON.stringify(one.getBoundingClientRect()))
+      }
+      const before = places('focus')
+      return places('blur').filter((place, i) => place !== before[i]).length
+    })
+    assert.equal(moved, 0, view)
+  }
+  await app.close()
+})
+
+test('a part of the screen can be chosen in the floating bar, whatever was recorded before, and a new window has its name there', async (t) => {
+  const { app, panel } = await open(t)
+  await visible(app)
+  await float(app, panel)
+  const list = bar(app).locator('#choose')
+  const choice = async (label) => {
+    await until(async () => { // the list is made again only after three seconds
+      await list.dispatchEvent('pointerenter')
+      return list.evaluate((list, label) => [...list.options].some(({ text }) => text === label), label)
+    }, label + ' is listed', 10)
+    return list.selectOption({ label })
+  }
+  const says = (words) => until(async () => (await bar(app).locator('.what > span').last().textContent()) === words, 'the bar says ' + words, 5)
+  for (const before of ['Only me', 'Synthetic window']) {
+    await choice(before)
+    await says(before)
+    const picker = () => app.windows().find((page) => page.url().includes('area.html'))
+    await choice('Part of the screen')
+    await until(picker, 'the picker opens after ' + before, 8)
+    const page = picker()
+    await page.locator('#selection').waitFor({ timeout: 3500 })
+    await page.keyboard.press('Escape').catch((error) => { if (!page.isClosed()) throw error })
+    await barIs(app, true)
+  }
+  await choice('Synthetic window')
+  await says('Synthetic window')
+  await app.evaluate(() => (fake.newer = ['Just opened']))
+  await choice('Just opened')
+  await says('Just opened')
+  await app.close()
+})
+
+test('a disk that is full in the last moment is not "saved"', async (t) => {
+  const { app, panel, folder } = await open(t, { after: 'stay' })
+  await visible(app)
+  await app.evaluate(async () => {
+    const file = await process.getBuiltinModule('node:fs/promises').open(process.execPath)
+    const kind = Object.getPrototypeOf(file)
+    await file.close()
+    const { appendFile } = kind
+    kind.appendFile = async function (...bytes) {
+      if (fake.full) throw Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' })
+      return appendFile.apply(this, bytes)
+    }
+  })
+  await press(app, 'Alt+Shift+V')
+  await counts(app)
+  // A late piece of an earlier recording does not get into this one.
+  await assert.rejects(panel.evaluate(() => dulo.write(0, new Uint8Array(8))), /There is no recording/)
+  await wait(4500)
+  await app.evaluate(() => {
+    fake.full = true
+    fake.keys['Alt+Shift+V']()
+  })
+  await shownNote(panel, 'Dulo could not write any more.')
+  assert.equal((await videos(folder)).length, 1)
   await app.close()
 })
 
@@ -813,6 +1046,8 @@ test('closing with links, from the floating bar', async (t) => {
   const [name] = await videos(folder)
   const gone = () => until(async () => !(await windowOf(app, 'Dulo bar')) && !(await windowOf(app, 'Your face')), 'nothing floats any more', 5)
 
+  await assert.rejects(panel.evaluate(() => dulo.share({ name: 'Gone.mp4', hours: 1 })), /not in its folder any more/)
+
   // An upload that somebody waits for: the question belongs to a window that can be seen.
   google.trouble = (what) => (what === 'part' ? { status: 503 } : undefined)
   await panel.evaluate((name) => dulo.share({ name, hours: 1 }), name)
@@ -827,12 +1062,32 @@ test('closing with links, from the floating bar', async (t) => {
   google.trouble = () => {}
   await until(() => app.evaluate(() => fake.trays.at(-1)?.menu?.[0].startsWith('Closes a link at')), 'it stays for the link', 20)
 
-  await app.evaluate(() => fake.trays.at(-1).click())
+  await openFromTray(app)
   await visible(app)
   await float(app, panel)
   await doWindow(app, 'close')
   await until(() => app.evaluate(() => fake.trays.filter((tray) => !tray.destroyed).length === 1), 'in the tray again', 8)
   await gone()
   assert.equal((await state(app)).visible, false)
+
+  // Closed while it records, Dulo shows the video for a second before it goes. Whoever opens it then keeps it.
+  await openFromTray(app)
+  await visible(app)
+  await press(app, 'Alt+Shift+V')
+  await counts(app)
+  await wait(400)
+  await doWindow(app, 'close')
+  await waitView(panel, 'video')
+  await app.evaluate(({ app }) => void app.emit('second-instance', {}, []))
+  await wait(2000)
+  await visible(app)
+  assert.equal(await app.evaluate(() => fake.trays.filter((tray) => !tray.destroyed).length), 0)
+
+  // Google ends the sign-in: then Dulo cannot close the link, stays and says so.
+  google.withdraw()
+  await panel.evaluate((name) => dulo.extend({ id: 'x', hours: 1 }).catch(() => {}), name)
+  await until(() => panel.evaluate(async () => (await dulo.init()).owed === true), 'Dulo knows that it owes a link', 10)
+  await doWindow(app, 'close')
+  await until(() => app.evaluate(() => fake.trays.at(-1).menu?.[0] === 'Sign in again to close your links'), 'Dulo stays and says why', 8)
   await app.close()
 })

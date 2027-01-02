@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.4 (2027-01-02)
+
+### Fixed
+- On a Mac the recording bar stays on the screen while you record. Dulo's menu next to the clock can hide it, and brings it back.
+- The Dulo logo at the top of the window opens **Record**.
+- A cut video no longer keeps the cut-off part inside the file. The start of a cut moves to the nearest key frame. Videos cut with an older Dulo still hold what was cut off: cut them again from the original.
+- After **Resume** and after the countdown, the video shows what is on the screen now and not an older picture.
+- Disk errors are told: when a recording cannot be written or saved, Dulo says so.
+- Links close on time again after Google ended the sign-in and you signed in again. Dulo says when it needs that sign-in.
+- The light looks are readable: words, chosen buttons and the red of **Record** and **Stop** have enough contrast.
+- **Delete video** on the page of a video asks first.
+- Other small repairs in the studio window, the floating bar, Settings, shortcuts and the guide.
+
+### Changed
+- New pictures and a new one-minute film in the README and on the website, made from the app as it is now, with the new logo. The website and the page of a shared video have the colours of the app.
+
 ## 0.3.3 (2027-01-02)
 
 ### Changed

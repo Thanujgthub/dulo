@@ -42,7 +42,11 @@ export function openTour(ui) {
         if (recordPage.classList.contains('folded')) recordPage.querySelector('.above > button.icon')?.click()
       },
       title: 'Looks, zoom & speaker notes',
-      text: () => ['Choose a one-click Look or wallpaper, let the camera follow your face, turn on smart zoom and live screen drawing, or add private speaker notes.']
+      text: () => [
+        ui.info.canHide
+          ? 'Choose a one-click Look or wallpaper, let the camera follow your face, turn on smart zoom and live screen drawing, or add private speaker notes.'
+          : 'Choose a one-click Look or wallpaper, let the camera follow your face, or turn on smart zoom and live screen drawing. Speaker notes are there for “One window” and “Only me”.'
+      ]
     },
     {
       target: '[data-in="record"] > footer > button.plain, [data-in="record"] > footer > .record',
@@ -58,7 +62,10 @@ export function openTour(ui) {
       target: '#float',
       side: 'bottom-end',
       title: 'Floating bar',
-      text: () => ['Switches Dulo to a small bar that stays on top of other windows. While recording, pause, zoom, draw on the screen, or mute from there.']
+      text: () => [
+        'Switches Dulo to a small bar that stays on top of other windows. While recording, pause, zoom, draw on the screen, or mute from there.',
+        mac ? ' It can be in a video of the screen. Dulo’s menu next to the clock can hide it.' : ''
+      ]
     },
     {
       target: 'header [data-view-to="videos"]',

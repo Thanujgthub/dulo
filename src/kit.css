@@ -20,11 +20,14 @@
   --quiet: #7d8594; /* a switch that is off, words that do nothing now */
   --text: #f4f5f8;
   --second: #b6becb;
-  --third: #969fae;
+  --third: #a3acba;
   --fill: #ffffff;
   --on-fill: #0a0b0e;
-  --rec: #e53242;
-  --bad: #ff8a80;
+  --rec: #de2c42; /* white words on any of the reds are at least 4.5 to 1 */
+  --red: linear-gradient(180deg, #e02d43 0%, #c91f35 100%);
+  --red-hover: linear-gradient(180deg, #e02d43 0%, #d6263c 100%);
+  --red-press: linear-gradient(180deg, #c41c31 0%, #ab182a 100%);
+  --bad: #ff9d94;
   --good: #5fd08a;
   --shadow: 0 16px 40px rgba(0, 0, 0, 0.52);
 
@@ -56,16 +59,20 @@
 :root[data-glass="spatial"] {
   --ground: #0b101b;
   --ground-image: none;
-  --header: rgba(255, 255, 255, 0.075);
-  --panel: rgba(255, 255, 255, 0.085);
-  --control: rgba(255, 255, 255, 0.10);
-  --hover: rgba(255, 255, 255, 0.16);
-  --chosen: rgba(255, 255, 255, 0.22);
-  --float: rgba(24, 30, 44, 0.82);
+  --header: rgba(255, 255, 255, 0.05);
+  --panel: rgba(255, 255, 255, 0.07);
+  --control: rgba(255, 255, 255, 0.08);
+  --hover: rgba(255, 255, 255, 0.12);
+  --chosen: rgba(255, 255, 255, 0.15);
+  --float: rgba(24, 30, 44, 0.90);
   --above: rgba(255, 255, 255, 0.18);
   --track: rgba(255, 255, 255, 0.28);
   --line: rgba(255, 255, 255, 0.16);
   --rim: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  /* The picture shines through every panel, so the greys are lighter than on black. */
+  --quiet: #a9b2c1;
+  --second: #d8dee8;
+  --third: #c6cedb;
 }
 
 :root[data-glass="spatial"] body:has(> header)::before {
@@ -75,7 +82,7 @@
   z-index: -1;
   pointer-events: none;
   background:
-    linear-gradient(155deg, rgba(11, 16, 28, 0.66), rgba(7, 10, 18, 0.78)),
+    linear-gradient(155deg, rgba(11, 16, 28, 0.78), rgba(7, 10, 18, 0.78)),
     url('../assets/backgrounds/lake-sunset.webp') center / cover no-repeat;
   filter: blur(26px) saturate(140%);
 }
@@ -96,10 +103,10 @@
     --track: rgba(15, 23, 42, 0.18);
     --line: rgba(15, 23, 42, 0.095);
     --rim: inset 0 1px 0 rgba(255, 255, 255, 0.92);
-    --quiet: #717d91;
+    --quiet: #657186;
     --text: #111622;
     --second: #3d4656;
-    --third: #556070;
+    --third: #4b5565;
     --fill: #111622;
     --on-fill: #ffffff;
     --bad: #b3261e;
@@ -118,7 +125,11 @@
     --control: rgba(255, 255, 255, 0.68);
     --hover: rgba(255, 255, 255, 0.88);
     --chosen: #ffffff;
+    --float: rgba(249, 251, 255, 0.92);
+    --above: rgba(30, 58, 138, 0.085);
+    --track: rgba(30, 58, 138, 0.19);
     --line: rgba(30, 58, 138, 0.11);
+    --rim: inset 0 1px 0 #ffffff;
   }
 
   :root[data-glass="spatial"] {
@@ -129,13 +140,27 @@
     --control: rgba(255, 255, 255, 0.66);
     --hover: rgba(255, 255, 255, 0.88);
     --chosen: #ffffff;
+    --float: rgba(250, 251, 253, 0.90);
+    --above: rgba(15, 23, 42, 0.08);
+    --track: rgba(15, 23, 42, 0.19);
     --line: rgba(15, 23, 42, 0.11);
+    --rim: inset 0 1px 0 #ffffff;
+    --quiet: #657186;
+    --second: #3d4656;
+    --third: #4b5565;
   }
 
   :root[data-glass="spatial"] body:has(> header)::before {
     background:
       linear-gradient(155deg, rgba(242, 246, 252, 0.72), rgba(226, 235, 248, 0.82)),
       url('../assets/backgrounds/lake-sunset.webp') center / cover no-repeat;
+  }
+
+  /* What lies over the page is white itself. There, what is chosen is grey. */
+  :is([popover], dialog, #tour, #note, .bar) {
+    --control: rgba(15, 23, 42, 0.05);
+    --hover: rgba(15, 23, 42, 0.085);
+    --chosen: rgba(15, 23, 42, 0.125);
   }
 }
 
@@ -158,16 +183,21 @@
   --track: rgba(15, 23, 42, 0.16);
   --line: rgba(15, 23, 42, 0.085);
   --rim: inset 0 1px 0 #ffffff;
-  --quiet: #717d91;
+  --quiet: #657186;
   --text: #111622;
   --second: #3d4656;
-  --third: #556070;
+  --third: #4b5565;
   --fill: #111622;
   --on-fill: #ffffff;
-  --rec: #e53242;
   --bad: #b3261e;
   --good: #14733a;
   --shadow: 0 16px 38px rgba(24, 38, 68, 0.16);
+}
+
+:root[data-glass="daylight"] :is([popover], dialog, #tour, #note, .bar) {
+  --control: rgba(15, 23, 42, 0.05);
+  --hover: rgba(15, 23, 42, 0.085);
+  --chosen: rgba(15, 23, 42, 0.125);
 }
 
 @media (prefers-contrast: more) {
@@ -578,7 +608,7 @@ selectedcontent {
 }
 
 .switch:disabled {
-  opacity: 0.4;
+  opacity: 0.6;
 }
 
 /* Slider: --at is from 0 to 1. The knob is 14 wide, so its middle goes from 7 to the width less 7. */
@@ -632,7 +662,7 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 }
 
 input[type="range"]:disabled {
-  opacity: 0.4;
+  opacity: 0.6;
 }
 
 .value {
@@ -718,10 +748,18 @@ label:has(input[type="radio"]:focus-visible) {
 
 /* On light grey, a chosen part is white and lies a little higher. */
 @media (prefers-color-scheme: light) {
+  body :is(.segment, .shapes label) {
+    background: var(--above);
+  }
+
   :is(.segment, .shapes) label:has(:checked) {
     background: var(--float);
     box-shadow: var(--rim), 0 1px 3px rgba(15, 23, 42, 0.12);
   }
+}
+
+:root[data-glass="daylight"] :is(.segment, .shapes label) {
+  background: var(--above);
 }
 
 :root[data-glass="daylight"] :is(.segment, .shapes) label:has(:checked) {
@@ -1170,11 +1208,11 @@ option:disabled {
 .meter {
   --level: 0;
   height: 8px;
-  background: linear-gradient(to right, var(--good) calc(var(--level) * 100%), var(--chosen) 0);
+  background: linear-gradient(to right, var(--good) calc(var(--level) * 100%), var(--track) 0);
   mask: repeating-linear-gradient(to right, #000 0 4px, #0000 4px 6px);
 }
 
-.row > .meter {
+.row.slider > .meter {
   grid-column: 2 / -1;
 }
 
@@ -1202,7 +1240,7 @@ option:disabled {
   padding: 0 20px 0 9px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
-  background: linear-gradient(180deg, #f43f54 0%, #d9263b 100%);
+  background: var(--red);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 6px 18px rgba(217, 38, 59, 0.32);
   color: #ffffff;
   font-size: 14px;
@@ -1212,12 +1250,12 @@ option:disabled {
 }
 
 .record:hover:enabled {
-  background: linear-gradient(180deg, #f84f63 0%, #e12d42 100%);
+  background: var(--red-hover);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46), 0 8px 22px rgba(225, 45, 66, 0.40);
 }
 
 .record:active:enabled {
-  background: linear-gradient(180deg, #d8253a 0%, #be1d30 100%);
+  background: var(--red-press);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 3px 10px rgba(190, 29, 48, 0.28);
 }
 
@@ -1408,6 +1446,6 @@ fieldset:disabled .row > .name,
 }
 
 fieldset:disabled :is(.tiles, .swatches, .behind, .shapes, .places) {
-  opacity: 0.4;
+  opacity: 0.55;
   pointer-events: none;
 }

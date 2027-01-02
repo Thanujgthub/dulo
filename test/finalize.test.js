@@ -1,13 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { copyFile, mkdtemp, open, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import files, { copyFile, mkdtemp, open, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises'
+import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
-  Conversion, EncodedPacket, EncodedPacketSink, EncodedVideoPacketSource, FilePathSource, FilePathTarget, Input, MP4, Mp4OutputFormat, Output
+  Conversion, EncodedAudioPacketSource, EncodedPacket, EncodedPacketSink, EncodedVideoPacketSource, FilePathSource, FilePathTarget, Input, MP4, Mp4OutputFormat, Output
 } from 'mediabunny'
-import { cutVideo, finalize, isVideo, keyTimes, recover, renameVideo } from '../src/finalize.js'
+import { cutVideo, finalize, isVideo, keyTimes, openPart, recover, renameVideo } from '../src/finalize.js'
 
 const fixture = fileURLToPath(new URL('./video.mp4', import.meta.url))
 
@@ -42,10 +43,47 @@ test('a recording that cannot be rewritten is kept as it is', async (t) => {
 })
 
 test('recover finishes leftovers, drops empty ones and touches nothing else', async (t) => {
-  const dir = await folder(t, { 'Dulo 1.part.mp4': 'left by a crash'.repeat(100), 'Dulo 2.part.mp4': '', 'Dulo 3.part.mp4': 'only the head', 'holiday.mp4': 'mine' })
-  assert.deepEqual(await recover(dir), [path.join(dir, 'Dulo 1.mp4')])
-  assert.deepEqual((await readdir(dir)).sort(), ['Dulo 1.mp4', 'holiday.mp4'])
-  assert.equal(await readFile(path.join(dir, 'holiday.mp4'), 'utf8'), 'mine')
+  const [one, two, three] = ['10.11.12', '10.11.12 (2)', '10.11.13'].map((time) => `Dulo 2026-12-30 ${time}`)
+  const others = { 'holiday.mp4': 'mine', 'holiday.part.mp4': 'small', 'Dulo demo.part.mp4': 'mine too', 'download.part.mp4': 'from a browser'.repeat(100) }
+  const dir = await folder(t, { [`${one}.part.mp4`]: 'left by a crash'.repeat(100), [`${two}.part.mp4`]: '', [`${three}.part.mp4`]: 'only the head', ...others })
+  assert.deepEqual(await recover(dir), [path.join(dir, `${one}.mp4`)])
+  assert.deepEqual((await readdir(dir)).sort(), [`${one}.mp4`, ...Object.keys(others)].sort())
+  for (const [name, text] of Object.entries(others)) assert.equal(await readFile(path.join(dir, name), 'utf8'), text)
+})
+
+test('recover finds the file that a recording was written to', async (t) => {
+  const dir = await folder(t, {})
+  const parts = [await openPart(dir), await openPart(dir)] // two in one second have a number
+  for (const { file } of parts) {
+    await file.write('left by a crash'.repeat(100))
+    await file.close()
+  }
+  assert.equal((await recover(dir)).length, 2)
+  assert.ok((await readdir(dir)).every(isVideo))
+})
+
+test('a video is finished, and there only once, when another program holds what it was made from', async (t) => {
+  const dir = await folder(t, {})
+  const part = path.join(dir, 'Dulo 2026-12-30 10.11.12.part.mp4')
+  await copyFile(fixture, part)
+  const held = t.mock.method(files, 'rm', async () => { throw Object.assign(new Error('busy'), { code: 'EBUSY' }) })
+  syncBuiltinESMExports()
+  const free = () => (held.mock.restore(), syncBuiltinESMExports())
+  t.after(free)
+  const final = await finalize(part)
+  assert.ok(held.mock.callCount())
+  assert.equal(final, path.join(dir, 'Dulo 2026-12-30 10.11.12.mp4'))
+  assert.equal((await readdir(dir)).length, 2)
+  free()
+  assert.deepEqual(await recover(dir), [])
+  assert.deepEqual(await readdir(dir), [path.basename(final)])
+
+  // An hour later the clock went back an hour: another recording, with the same name and length.
+  await copyFile(fixture, part)
+  const hence = new Date(Date.now() + 3_600_000)
+  await utimes(part, hence, hence)
+  assert.deepEqual(await recover(dir), [path.join(dir, 'Dulo 2026-12-30 10.11.12 (2).mp4')])
+  assert.equal((await readdir(dir)).length, 2)
 })
 
 test('recover copes with a folder that is not there', async () => {
@@ -190,21 +228,18 @@ test('keyTimes lists key frames and cutVideo cuts middle, start, and end with sy
   await assert.rejects(() => cutVideo(src, 5, 3), { message: 'Choose a longer part.' })
   await assert.rejects(() => cutVideo(src, 19.6, 22), { message: 'Choose a longer part.' })
 
-  // Middle cut starting between key frames 2 and 4
+  // From between the key frames 2 and 4: starts at 4
   const mid = await cutVideo(src, 3, 9.5)
   assert.equal(mid, path.join(dir, 'Clip (cut).mp4'))
   const midInfo = await probe(mid)
-  assert.ok(Math.abs(midInfo.duration - 6.5) <= 0.1, `expected ~6.5s, got ${midInfo.duration}`)
-  assert.equal(midInfo.tracks.video.first, -1)
-  assert.ok(Math.abs(midInfo.tracks.video.duration - 6.5) <= 0.1)
-  assert.ok(Math.abs(midInfo.tracks.audio.duration - 6.5) <= 0.1)
-  const elst = readElst(await readFile(mid))
-  assert.equal(elst.length, 2)
-  assert.ok(elst[0].mediaTime > 0 && elst[1].mediaTime > 0)
+  assert.ok(Math.abs(midInfo.duration - 5.5) <= 0.1, `expected ~5.5s, got ${midInfo.duration}`)
+  assert.equal(midInfo.tracks.video.first, 0)
+  assert.ok(Math.abs(midInfo.tracks.video.duration - 5.5) <= 0.1)
+  assert.ok(Math.abs(midInfo.tracks.audio.duration - 5.5) <= 0.1)
 
   const midBoxes = (await fileBoxes(mid)).map((box) => box.type)
   assert.ok(midBoxes.indexOf('moov') < midBoxes.indexOf('mdat'))
-  assert.deepEqual(await keyTimes(mid), [1, 3, 5])
+  assert.deepEqual(await keyTimes(mid), [0, 2, 4])
 
   // Start and end cuts + numbered names
   const atStart = await cutVideo(src, 0, 3.5)
@@ -212,15 +247,79 @@ test('keyTimes lists key frames and cutVideo cuts middle, start, and end with sy
   const startInfo = await probe(atStart)
   assert.ok(Math.abs(startInfo.duration - 3.5) <= 0.1, `expected ~3.5s, got ${startInfo.duration}`)
 
-  const atEnd = await cutVideo(src, 16.5, 20)
+  const atEnd = await cutVideo(src, 15.5, 20)
   assert.equal(atEnd, path.join(dir, 'Clip (cut 3).mp4'))
   const endInfo = await probe(atEnd)
-  assert.ok(Math.abs(endInfo.duration - 3.5) <= 0.1, `expected ~3.5s, got ${endInfo.duration}`)
+  assert.ok(Math.abs(endInfo.duration - 4) <= 0.1, `expected ~4s, got ${endInfo.duration}`)
 
   // Original file is untouched
   const after = await stat(src)
   assert.equal(after.size, before.size)
   assert.equal(after.mtimeMs, before.mtimeMs)
+})
+
+const packetsOf = async (file) => {
+  const input = new Input({ source: new FilePathSource(file), formats: [MP4] })
+  const found = {}
+  for (const track of await input.getTracks()) {
+    found[track.type] = []
+    for await (const packet of new EncodedPacketSink(track).packets()) found[track.type].push(packet)
+  }
+  input.dispose()
+  return found
+}
+
+// The same pictures without any that come later than one they are shown before.
+async function inOrder(from, to) {
+  const { video, audio } = await packetsOf(from)
+  const input = new Input({ source: new FilePathSource(from), formats: [MP4] })
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new FilePathTarget(to) })
+  const tracks = [[new EncodedVideoPacketSource('avc'), video, await input.getPrimaryVideoTrack()], [new EncodedAudioPacketSource('aac'), audio, await input.getPrimaryAudioTrack()]]
+  output.addVideoTrack(tracks[0][0])
+  output.addAudioTrack(tracks[1][0])
+  await output.start()
+  for (const [source, packets, track] of tracks) {
+    const times = packets.map(({ timestamp }) => timestamp).sort((a, b) => a - b)
+    const meta = { decoderConfig: await track.getDecoderConfig() }
+    for (const [i, packet] of packets.entries()) await source.add(packet.clone({ timestamp: times[i] }), meta)
+    source.close()
+  }
+  await output.finalize()
+  input.dispose()
+}
+
+test('a cut video has no picture and no sound from outside the part, not even a hidden one', async (t) => {
+  const dir = await folder(t, {})
+  const reordered = path.join(dir, 'Reordered.mp4')
+  const straight = path.join(dir, 'Straight.mp4')
+  await copyFile(fixture, reordered)
+  await inOrder(fixture, straight)
+  const mixed = ({ video }) => video.some(({ timestamp }, i) => i && timestamp < video[i - 1].timestamp)
+  assert.deepEqual([mixed(await packetsOf(reordered)), mixed(await packetsOf(straight))], [true, false])
+
+  for (const source of [reordered, straight]) {
+    const all = await packetsOf(source)
+    // In the middle of a second, on a key frame, between two pictures, and at both ends.
+    for (const [from, to] of [[3, 9.5], [4, 10], [4, 9.517], [3.999, 9.05], [0, 3.5], [16, 20]]) {
+      const cut = await cutVideo(source, from, to)
+      const what = `${path.basename(source)} from ${from} to ${to}`
+      const bytes = await readFile(cut)
+      const kept = await packetsOf(cut)
+      const start = (await keyTimes(source)).find((time) => time >= from)
+      for (const type of ['video', 'audio']) {
+        const has = ({ data }) => bytes.includes(data)
+        // A packet of sound also holds the beginning of what the next one plays.
+        const reach = ({ timestamp, duration }) => timestamp + (type === 'audio' ? 2 * duration : 0)
+        const outside = all[type].filter((packet) => packet.timestamp < start || packet.timestamp >= to || reach(packet) > to + 1e-6)
+        assert.ok(outside.length && !outside.some(has), `${what}: ${type} from outside is in the file`)
+        const inside = all[type].filter((packet) => !outside.includes(packet)).length
+        assert.ok(kept[type].length <= inside && kept[type].length >= inside - 4, `${what}: ${kept[type].length} of ${inside} packets of ${type}`)
+        assert.ok(kept[type].every(({ timestamp, duration }) => timestamp >= 0 && timestamp + duration <= to - start + 1e-3), what)
+      }
+      assert.equal(kept.video[0].type, 'key')
+      assert.ok(readElst(bytes).every(({ mediaTime }) => mediaTime <= 0), `${what}: an edit list hides something`)
+    }
+  }
 })
 
 test('cutVideo handles video without sound and cleans up failed temporary files', async (t) => {
@@ -236,7 +335,7 @@ test('cutVideo handles video without sound and cleans up failed temporary files'
     input.dispose()
   }
 
-  const cut = await cutVideo(mute, 3, 7.5)
+  const cut = await cutVideo(mute, 2, 6.5)
   assert.equal(cut, path.join(dir, 'Silent (cut).mp4'))
   const info = await probe(cut)
   assert.ok(Math.abs(info.duration - 4.5) <= 0.1)
@@ -291,7 +390,7 @@ test('cutVideo uses fastStart reserve above 64 MiB and keeps moov before mdat', 
   await output.finalize()
   assert.ok((await stat(big)).size > 64 * 1024 * 1024)
 
-  const cut = await cutVideo(big, 3, 8.5)
+  const cut = await cutVideo(big, 2, 7.5)
   assert.equal(cut, path.join(dir, 'Large (cut).mp4'))
   const boxes = await fileBoxes(cut)
   const types = boxes.map((box) => box.type)

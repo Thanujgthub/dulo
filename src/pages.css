@@ -229,7 +229,19 @@
     z-index: 1;
     margin-top: -12px;
     padding: 12px 0 16px;
-    background: var(--ground);
+    container-type: scroll-state;
+  }
+
+  /* Only while rows go by behind it: a flat ground would be a box in the coloured glass. */
+  @container scroll-state(stuck: top) {
+    .part > .mirror::before {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: color-mix(in srgb, var(--ground), transparent 20%);
+      backdrop-filter: var(--blur-float);
+      content: '';
+    }
   }
 
   .part > .mirror > div {
@@ -251,6 +263,17 @@
 
 .finding .part:not(.whole) {
   grid-template-columns: minmax(0, 720px);
+}
+
+/* Found, but it is only there after a choice in the row above. */
+.later {
+  padding: 8px 0 12px;
+  color: var(--second);
+}
+
+.later b {
+  margin-right: 4px;
+  color: var(--text);
 }
 
 .none {
@@ -505,6 +528,10 @@
   [data-step="hello"]::after {
     filter: drop-shadow(0 32px 32px #0004);
   }
+}
+
+:root[data-glass="daylight"] [data-step="hello"]::after {
+  filter: drop-shadow(0 32px 32px #0004);
 }
 
 @keyframes arrive {

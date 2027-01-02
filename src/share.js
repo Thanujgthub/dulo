@@ -1,6 +1,6 @@
 // All videos and their links: what is known about them, and the page of one video. The page Videos is in shelf.js, the player in film.js.
 // Only send() lets others see a video, and only a click calls it, or a recording that ended while "autoLink" is on.
-import { openAccount, signIn } from './account.js'
+import { openAccount, OWED, signIn } from './account.js'
 import { openFilm } from './film.js'
 import { ask, button, icon, make, say } from './kit.js'
 import { openShelf } from './shelf.js'
@@ -14,6 +14,7 @@ const TIMES = [
   [0, 'Never', 'Never close']
 ]
 const hour = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
+const whole = new Intl.DateTimeFormat('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
 
 export function openShare(ui) {
   const { dulo } = window
@@ -28,6 +29,7 @@ export function openShare(ui) {
   let listed = false // the folder has been read
   let unread = '' // why the videos cannot be listed
   let unlisted = '' // why links may be missing in the list
+  let owed = false // links have to be closed, but Google has ended the sign-in
   let changes = 0 // goes up when something changes here: what main.js was asked before that is old
   let timer // the next minute, or the end of a link
   let copied // "Copied" goes back to "Copy link"
@@ -147,11 +149,15 @@ export function openShare(ui) {
       if (['videos', 'video'].includes(ui.view)) loadLinks()
     }
     if (!canNever && !ui.settings.hours) ui.change({ hours: 168 })
+    const told = owed
+    owed = Boolean(ui.info.owed)
+    if (owed && !told) ui.note(OWED, { label: 'Sign in', run: () => ui.$('account').click() })
   }
 
   dulo.on('upload', ({ id, ...said }) => {
     news.set(id, said)
     const link = links.find((one) => one.id === id)
+    if (link && said.link) Object.assign(link, { link: said.link, until: said.until }) // another time, which Google set late
     // Without a link it is the private copy of the video that was just recorded.
     if (item?.sending && !link) item.sending = { running: 'going', finished: 'there' }[said.state]
     if (said.state === 'failed') {
@@ -167,8 +173,8 @@ export function openShare(ui) {
 
   // The link of a video
 
-  /** Makes a link, gives the open one another time, or tries again after a failure. */
-  async function send(one, hours = hoursOf(one)) {
+  /** Makes a link, gives the open one another time, or tries again after a failure. Answers what main.js did. `quiet`: says nothing. */
+  async function send(one, hours = hoursOf(one), quiet = false) {
     if (one.working) return
     const from = ui.view
     const again = lost(one)
@@ -185,21 +191,30 @@ export function openShare(ui) {
     }
     changes++
     one.working = ''
-    if (answer.link) made(one, { old, again, hours, from, link: { id: answer.id, name: one.name, link: answer.link, until: answer.until } })
+    if (answer.link) made(one, { old, again, hours, from, quiet, link: { id: answer.id, name: one.name, link: answer.link, until: answer.until } })
     else {
       if (!old) one.why = answer.message
       else if (again) news.set(old.id, { state: 'failed', message: answer.message })
       else {
-        ui.note(`The time did not change. ${answer.message}`)
+        ui.note(answer.late ? answer.message : `The time did not change. ${answer.message}`)
         loadLinks() // the link may be gone
       }
-      if (from === 'videos' && (!old || again)) ui.note(`The link could not be made. ${answer.message}`)
+      if (!quiet && from === 'videos' && (!old || again)) ui.note(`The link could not be made. ${answer.message}`)
       ui.refresh() // the sign-in may be lost
     }
     update()
+    return answer
   }
 
-  function made(one, { old, again, hours, from, link }) {
+  /** For a video that was just recorded, without its page: the link and the copy of it, if that is wanted. Answers what went wrong. */
+  async function linkFor(about) {
+    const one = keep(about.name, about)
+    if (!ui.settings.autoLink || ui.info.drive !== 'signed-in' || linkOf(one)) return ''
+    const { link, message = '' } = (await send(one, hoursOf(one), true)) ?? {}
+    return link ? dulo.copy(link).then(() => '', ui.plain) : message
+  }
+
+  function made(one, { old, again, hours, from, quiet, link }) {
     links = [link, ...links.filter(({ id }) => id !== link.id && id !== old?.id)]
     if ((!old || again) && !news.has(link.id)) news.set(link.id, { state: 'running', done: 0 })
     if (renamed.has(old?.id)) renamed.set(link.id, one.name)
@@ -209,6 +224,7 @@ export function openShare(ui) {
     }
     Object.assign(one, { hours: undefined, asking: '', why: '', over: false, sending: '' })
     if (hours !== ui.settings.hours) ui.change({ hours })
+    if (quiet) return
     const copy = () => orSay(dulo.copy(link.link))
     // What the person copied meanwhile stays.
     const left = ui.view !== from || (from === 'video' && one !== item)
@@ -384,6 +400,7 @@ export function openShare(ui) {
   const film = openFilm(ui, {
     cut,
     drag: (event) => drag(event, item),
+    startsOf: async () => dulo.keyTimes(item.name),
     known(facts) {
       Object.assign(item, facts)
       update()
@@ -446,7 +463,7 @@ export function openShare(ui) {
       hold,
       button({ sign: 'folder', name: inFolder, look: 'plain', onclick: () => reveal(item) }),
       button({ sign: 'pencil', name: 'Rename', look: 'plain', onclick: rewrite }),
-      button({ sign: 'trash', name: 'Delete video', look: 'plain', onclick: () => erase([item]) })
+      button({ sign: 'trash', name: 'Delete video', look: 'plain', onclick: () => erase([item], true) })
     )
   )
   page.append(
@@ -590,7 +607,7 @@ export function openShare(ui) {
     videos, orphans, linkOf, lost, stateWords, titleOf, aboutOf, times, send, end, erase, edit, release, reveal, drag, linkOrCopy, orSay,
     load: loadVideos,
     lengthOf: ({ seconds }) => clock(seconds * 1000),
-    searchOf: (one) => `${titleOf(one.name)} ${one.url ? stamp(one) : ''}`.toLowerCase(),
+    searchOf: (one) => `${titleOf(one.name)} ${one.url ? `${stamp(one)} ${whole.format(timeOf(one))}` : ''}`.toLowerCase(),
     get listed() {
       return listed
     },
@@ -598,12 +615,13 @@ export function openShare(ui) {
       return unread
     },
     get unlisted() {
-      return unlisted
+      return owed ? OWED : unlisted
     }
   })
   openAccount(ui)
 
   return {
+    linkFor,
     show(view, detail) {
       if (item) leave()
       if (view !== 'videos') shelf.leave()

@@ -53,12 +53,12 @@ async function until(check, what) {
   assert.fail(`never happened: ${what}`)
 }
 
-async function setup(t, { connect = true } = {}) {
+async function setup(t, { connect = true, ...more } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: NOW })
   const google = await fakeGoogle()
   const folder = await mkdtemp(path.join(tmpdir(), 'dulo-links-'))
   // giveUp 0: what does not work at once, does not work
-  const servers = { ...google.addresses, page: `${google.url}/player`, partSize: PART, pause: 2, longest: 20, giveUp: 0 }
+  const servers = { ...google.addresses, page: `${google.url}/player`, partSize: PART, pause: 2, longest: 20, giveUp: 0, ...more }
   await writeFile(path.join(folder, 'google.json'), JSON.stringify({ installed: { client_id: CLIENT.id, client_secret: CLIENT.secret }, servers }))
   const news = []
   const changes = []
@@ -767,6 +767,47 @@ const ledgerOf = ({ folder }) => {
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined
 }
 
+test('a sign-in that Google has ended keeps the times of the links, and the next one closes what is over', async (t) => {
+  const all = await setup(t)
+  const { google, links, changes } = all
+  const first = await shared(all, 'first', 1)
+  const second = await shared(all, 'second', 24)
+  assert.equal(links.owed, false)
+  await until(() => changes.length, 'Google has said whose Drive it is')
+  changes.length = 0
+  google.withdraw()
+  t.mock.timers.tick(HOUR)
+  await until(() => !links.connected, 'Dulo learns that the sign-in is gone')
+  await until(() => changes.length, 'the page is told')
+  assert.equal(links.owed, true)
+  t.mock.timers.tick(5 * MINUTE)
+  await nap(30)
+  assert.deepEqual(Object.keys(ledgerOf(all)).sort(), [first.id, second.id].sort())
+
+  const next = await all.again() // also after a restart
+  await next.sweep()
+  assert.deepEqual([next.connected, next.owed, next.needsSweep], [false, true, true])
+  assert.deepEqual(await next.connect(), { ok: true })
+  assert.equal(next.owed, false)
+  await until(() => !google.files.has(first.id), 'what is over is closed')
+  await until(() => next.closing === second.until, 'the other one is closed in time')
+  assert.ok(google.files.has(second.id))
+  await until(() => !(first.id in ledgerOf(all)), 'the notes say so')
+  t.mock.timers.tick(DAY)
+  await until(() => !google.files.has(second.id), 'the other one is closed')
+})
+
+test('who signs out owes nothing, also when Google had ended the sign-in before', async (t) => {
+  const all = await setup(t)
+  await shared(all, 'Talk', 1)
+  all.google.withdraw()
+  all.google.expire()
+  await assert.rejects(all.links.list(), { message: 'Google has signed you out. Sign in again.' })
+  assert.equal(all.links.owed, true)
+  await all.links.disconnect()
+  assert.deepEqual([all.links.owed, all.links.needsSweep, ledgerOf(all)], [false, false, undefined])
+})
+
 test('the times of the links outlive a restart, also when the Drive cannot find a video', async (t) => {
   const all = await setup(t)
   const { google } = all
@@ -885,6 +926,47 @@ test('extend that does not work leaves the time as it was', async (t) => {
   await assert.rejects(links.extend(id, 24), { message: 'Dulo could not reach Google Drive. Check your internet connection.' })
   assert.equal(links.closing, NOW + HOUR)
   assert.equal((await links.list())[0].link, link)
+})
+
+test('a new time that Google sets late is not told as one that did not change', async (t) => {
+  const all = await setup(t, { patience: 300 })
+  const { google, links, news } = all
+  const { id } = await shared(all, 'Talk', 1)
+  news.length = 0
+  let release
+  const held = new Promise((resolve) => (release = resolve))
+  google.trouble = (what) => (what === 'patch' ? held : undefined)
+  const before = count(google, 'patch')
+  const answer = links.extend(id, 24)
+  await until(() => count(google, 'patch') > before, 'Google is asked')
+  assert.deepEqual(await answer, { late: true, message: 'Google has not answered yet. Dulo shows the new time when it is set.' })
+  assert.equal(links.closing, NOW + HOUR)
+  release()
+  await until(() => news.length, 'the page is told')
+  const end = NOW + DAY
+  assert.deepEqual(news, [{ id, link: `${PAGE}#${id}.${base36(end)}.${base36(NOW)}`, until: end, state: 'finished', done: 1 }])
+  assert.equal(links.closing, end)
+  assert.deepEqual(ledgerOf(all), { [id]: end })
+  assert.deepEqual(google.files.get(id).properties, { until: String(end) })
+})
+
+test('of two new times, the one picked last stays, also when the first one hangs', async (t) => {
+  const all = await setup(t)
+  const { google, links } = all
+  const { id } = await shared(all, 'Talk', 1)
+  let release
+  const held = new Promise((resolve) => (release = () => resolve({ status: 503 })))
+  let asked = 0
+  google.trouble = (what) => (what === 'patch' && !asked++ ? held : undefined)
+  const first = assert.rejects(links.extend(id, 24))
+  await until(() => asked, 'the first one is on its way')
+  const second = await links.extend(id, 7)
+  await first // given up, before Google has answered
+  release()
+  await nap(50)
+  assert.equal(second.until, NOW + 7 * HOUR)
+  assert.equal(links.closing, NOW + 7 * HOUR)
+  assert.deepEqual(google.files.get(id).properties, { until: String(NOW + 7 * HOUR) })
 })
 
 test('a link that gets another time is not swept away, and one that is gone says so', async (t) => {

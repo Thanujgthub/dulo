@@ -148,6 +148,7 @@ export function createS3(rawConfig, options = {}) {
         const answer = await send()
         const { status } = answer
         if (status < 300 || accept.includes(status)) return answer
+        if (status === 403 && field(answer.text, 'Code') === 'RequestTimeTooSkewed') throw fail('clock')
         if (status === 401 || status === 403) throw fail('denied')
         if (status === 404) throw fail('not-found')
         throw fail('failed', status >= 500 || status === 429)

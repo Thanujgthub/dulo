@@ -15,7 +15,7 @@ body {
   align-content: start;
   gap: 10px;
   margin: 0;
-  padding-top: 40px; /* the disc sits in the middle of the 240 px window */
+  padding-top: 50px; /* the disc sits in the middle of the window, which is 260 px high: there is room for the label below it */
   color: #fff;
   font: 13px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   user-select: none;

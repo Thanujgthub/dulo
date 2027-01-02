@@ -277,7 +277,12 @@ export async function fakeGoogle() {
     }
   })
 
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const listen = () => new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await listen()
+  while (server.address().port <= 10080) { // some of these are forbidden for a browser, and for fetch
+    await new Promise((resolve) => server.close(resolve))
+    await listen()
+  }
   google.url = `http://127.0.0.1:${server.address().port}`
   // With the page for watching, or a test would ask the real one on the internet whether it is there.
   google.addresses = { auth: `${google.url}/auth`, token: `${google.url}/token`, revoke: `${google.url}/revoke`, base: google.url, page: `${google.url}/player` }

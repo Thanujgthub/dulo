@@ -25,7 +25,26 @@ header {
   -webkit-app-region: drag;
 }
 
-header > img {
+/* Its ground on hover lies in the free space around it, so it takes no more room than the sign and the name. */
+#home {
+  height: 28px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+}
+
+#home:enabled:hover {
+  background: var(--hover);
+}
+
+#home:disabled {
+  -webkit-app-region: drag;
+}
+
+#home img {
   border-radius: 4.5px;
 }
 
@@ -81,7 +100,8 @@ header nav svg {
   height: 18px;
 }
 
-body.behind header > :is(b, nav, button) {
+body.inactive header > :is(nav, button:not(#home)),
+body.inactive #home b {
   opacity: 0.6; /* another window is in front */
 }
 
@@ -92,7 +112,7 @@ main {
 }
 
 /* The first start fills the window. */
-body[data-view="hello"] header > :is(nav, button) {
+body[data-view="hello"] header > :is(nav, button:not(#home)) {
   display: none;
 }
 

@@ -26,7 +26,7 @@ body {
   border-radius: 16px;
   background: var(--float);
   backdrop-filter: var(--blur-float);
-  box-shadow: var(--rim), 0 8px 24px rgba(0, 0, 0, 0.42);
+  box-shadow: var(--rim), 0 2px 8px rgba(0, 0, 0, 0.42); /* fits into SHADOW of windows.js, or its edge is cut off */
   -webkit-app-region: drag;
 }
 
@@ -196,20 +196,26 @@ hr:has(+ hr),
   color: var(--bad);
 }
 
+#news {
+  margin: 0 4px;
+  color: var(--good);
+  white-space: nowrap;
+}
+
 .stop {
   height: 38px;
   margin-left: 4px;
   padding: 0 16px 0 13px;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
-  background: linear-gradient(180deg, #f43f54 0%, #d9263b 100%);
+  background: var(--red);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 4px 14px rgba(217, 38, 59, 0.30);
   color: #fff;
   font-weight: 600;
 }
 
 .stop:hover {
-  background: linear-gradient(180deg, #f84f63 0%, #e12d42 100%);
+  background: var(--red-hover);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.46), 0 6px 18px rgba(225, 45, 66, 0.38);
   color: #fff;
 }
